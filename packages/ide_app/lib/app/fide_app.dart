@@ -12,7 +12,9 @@ import 'tokens.dart';
 
 /// 应用根。
 class FideApp extends StatefulWidget {
-  const FideApp({super.key});
+  const FideApp({super.key, this.projectRoot});
+
+  final String? projectRoot;
 
   @override
   State<FideApp> createState() => _FideAppState();
@@ -21,7 +23,7 @@ class FideApp extends StatefulWidget {
 class _FideAppState extends State<FideApp> {
   /// 外壳状态的生命周期跟着 App，不跟着某个面板：
   /// 选中项要在面板之间共享，挂到面板上会导致切面板时丢状态。
-  final FideShellState _state = FideShellState();
+  late final FideShellState _state = FideShellState(projectRoot: widget.projectRoot);
 
   @override
   void dispose() {

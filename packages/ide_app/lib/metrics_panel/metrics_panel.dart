@@ -12,14 +12,23 @@ import 'package:fide_core/fide_core.dart';
 
 import '../app/ui.dart';
 
+import '../app/shell_state.dart';
+
 import '../app/tokens.dart';
 
 /// 同步率面板。
 class MetricsPanel extends StatelessWidget {
-  const MetricsPanel({super.key});
+  const MetricsPanel({super.key, required this.page});
+
+  final FidePageSnapshot? page;
 
   @override
   Widget build(BuildContext context) {
+    final metrics = page?.metrics ??
+        const FideMetrics(autoCount: 0, patchCount: 0, orphanCount: 0);
+    final patchText = 'patch ${(metrics.ratioOf(FideValueOrigin.patch) * 100).round()}%';
+    final orphanText = 'orphan ${(metrics.ratioOf(FideValueOrigin.orphan) * 100).round()}%';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -33,31 +42,41 @@ class MetricsPanel extends StatelessWidget {
           ),
         ),
         const Divider(height: 1, color: FideColors.lineSoft),
-        const Expanded(
+        Expanded(
           child: Padding(
-            padding: EdgeInsets.all(FideGap.x3),
-            // TODO(skeleton): 读数来自 FideMetrics.fromValues(...)。
-            // 这里用一组接近真实的示例值，把三种视觉状态都展示出来：
-            // auto 正常、patch 接近阈值、orphan 触发告警。
+            padding: const EdgeInsets.all(FideGap.x3),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _MetricsBar(autoCount: 68, patchCount: 24, orphanCount: 8),
-                SizedBox(height: FideGap.x4),
-                _AlertRow(
-                  text: 'patch 24%，离 40% 阈值还有余量。',
-                  level: _AlertLevel.ok,
+                _MetricsBar(
+                  autoCount: metrics.autoCount,
+                  patchCount: metrics.patchCount,
+                  orphanCount: metrics.orphanCount,
                 ),
-                SizedBox(height: FideGap.x2),
+                const SizedBox(height: FideGap.x4),
                 _AlertRow(
-                  text: 'orphan 8%，接近 10% 阈值：有人在绕过意图大纲。',
-                  level: _AlertLevel.warn,
+                  text: '$patchText（${metrics.patchCount}/${metrics.total}），阈值 40%。',
+                  level: metrics.ratioOf(FideValueOrigin.patch) > 0.4
+                      ? _AlertLevel.warn
+                      : _AlertLevel.ok,
                 ),
-                SizedBox(height: FideGap.x4),
-                Divider(height: 1, color: FideColors.lineSoft),
-                SizedBox(height: FideGap.x3),
-                // 回收动作要显眼：它是这套机制唯一的出口。
-                _RecycleRow(nodeId: 'hero.title', overrideCount: 2),
+                const SizedBox(height: FideGap.x2),
+                _AlertRow(
+                  text: '$orphanText（${metrics.orphanCount}/${metrics.total}），阈值 10%。',
+                  level: metrics.ratioOf(FideValueOrigin.orphan) > 0.1
+                      ? _AlertLevel.alert
+                      : _AlertLevel.ok,
+                ),
+                const SizedBox(height: FideGap.x4),
+                const Divider(height: 1, color: FideColors.lineSoft),
+                const SizedBox(height: FideGap.x3),
+                Text(
+                  page == null
+                      ? '尚未加载页面'
+                      : '覆盖层共 ${page!.delta.overrides.length} 处微调。'
+                          '修改 intent / delta 后运行 fide build 可重算产物。',
+                  style: fideText(11, color: FideColors.inkTertiary, height: 16 / 11),
+                ),
               ],
             ),
           ),
@@ -112,20 +131,20 @@ class _MetricsBar extends StatelessWidget {
           ),
         ),
         const SizedBox(height: FideGap.x2),
-        Row(
+        Wrap(
+          spacing: FideGap.x4,
+          runSpacing: FideGap.x1,
           children: [
             _Legend(
               label: 'auto',
               value: metrics.ratioOf(FideValueOrigin.auto),
               color: FideColors.accent,
             ),
-            const SizedBox(width: FideGap.x4),
             _Legend(
               label: 'patch',
               value: metrics.ratioOf(FideValueOrigin.patch),
               color: FideColors.inkDisabled,
             ),
-            const SizedBox(width: FideGap.x4),
             _Legend(
               label: 'orphan',
               value: metrics.ratioOf(FideValueOrigin.orphan),
@@ -216,55 +235,6 @@ class _AlertRow extends StatelessWidget {
               color: FideColors.inkSecondary,
               height: 16 / 11,
             ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// 回收：一键清空某节点的 delta，回到 auto。
-class _RecycleRow extends StatelessWidget {
-  const _RecycleRow({required this.nodeId, required this.overrideCount});
-
-  final String nodeId;
-  final int overrideCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '回收覆盖',
-                style: fideText(12, weight: 500, color: FideColors.ink),
-              ),
-              Text(
-                '$nodeId 有 $overrideCount 处微调，清空后回到生成基线。',
-                style: fideText(
-                  11,
-                  color: FideColors.inkTertiary,
-                  height: 16 / 11,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: FideGap.x2),
-        Container(
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: FideGap.x3),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(FideRadii.sm),
-            border: Border.all(color: FideColors.line),
-          ),
-          child: Text(
-            '清空',
-            style: fideText(12, weight: 500, color: FideColors.inkSecondary),
           ),
         ),
       ],

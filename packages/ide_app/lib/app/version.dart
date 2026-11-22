@@ -22,8 +22,8 @@ const String fideWindowTitle = 'Fide';
 /// 一句话定位。
 const String fideSlogan = '源码优先的 Flutter 可视化搭建 IDE';
 
-const String fideVersion = '0.1.0';
-const String fideStage = '骨架 · 内核已可独立运行，界面待接';
+const String fideVersion = '0.2.0';
+const String fideStage = '可编辑 · 源码预览';
 
 /// 主窗尺寸。
 ///

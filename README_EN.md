@@ -4,8 +4,8 @@
 
 **A source-first visual IDE for Flutter: drag on a canvas, edit in panels, and always get clean, readable Dart you can maintain without the tool.**
 
-![Status](https://img.shields.io/badge/status-skeleton-8957e5?style=flat-square)
-[![Version](https://img.shields.io/badge/version-0.1.0-fb8500.svg?style=flat-square)](#)
+![Status](https://img.shields.io/badge/status-usable-2e9b6b?style=flat-square)
+[![Version](https://img.shields.io/badge/version-0.2.0-fb8500.svg?style=flat-square)](#)
 [![GitHub license](https://img.shields.io/github/license/ntars/Flutter-IDE?style=flat-square)](./LICENSE)
 [![Dart](https://img.shields.io/badge/Dart-3.14+-0175C2.svg?style=flat-square&logo=dart&logoColor=white)](https://dart.dev/)
 [![Flutter](https://img.shields.io/badge/Flutter-desktop-02569B.svg?style=flat-square&logo=flutter&logoColor=white)](https://flutter.dev/)
@@ -26,8 +26,8 @@
 
 | Item | Value |
 |---|---|
-| Version | 0.1.0 |
-| Status | Skeleton stage: structure, signatures and contracts are fixed; implementation follows milestones |
+| Version | 0.2.0 |
+| Status | Usable: CLI validation/generation; desktop canvas + outline drag, panel edits, intent + delta save, VM selection/hot reload, macOS distribution |
 | Repository | <https://github.com/ntars/Flutter-IDE> |
 | License | Apache-2.0 / MIT (layered by directory) |
 
@@ -77,7 +77,7 @@ If yes, the project is valid. If not, it is another private-Schema platform. The
 
 | Limitation | Scope | Mitigation |
 |---|---|---|
-| Skeleton stage | Canvas, write-back and point-and-click are not implemented | Follow the roadmap; status is stated honestly |
+| No embedded canvas | The IDE shows a source-derived preview; selection uses VM Service | Explicitly labelled "source preview - VM not connected" instead of pretending to show runtime pixels |
 | Desktop only | No web or mobile IDE | Generated projects are cross-platform; only the tool is desktop |
 | Three block types | text / button / card | Third parties can write blocks against `material_sdk` |
 | No performance data | Not benchmarked | Benchmarks are on the roadmap; no estimates given |
@@ -88,12 +88,13 @@ If yes, the project is valid. If not, it is another private-Schema platform. The
 
 | Feature | Trigger | Result |
 |---|---|---|
-| Canvas editing | Drag a widget on the canvas | Edits the intent outline, not the source layout |
+| Canvas preview and drag | Switch breakpoint chips, drag nodes into containers, add blocks | Scaled projection of real nodes (clearly not a runtime screenshot); drag edits children order and saves to intent YAML |
 | Property editing | Change a value in the property panel | Writes an overlay delta keyed by `nodeId/breakpoint/path` |
 | Intent validation | Save, or `fide validate` in CI | Five hard rules: leaves own no layout, `foldTo` required, unique id, priority range, token exists |
 | Block inspection | `fide blocks` | Lists the block library and parses seven property types from `spec.yaml` |
 | Code generation | codegen (signature stage) | `output = base + delta`, keeping both sides of a conflict |
 | Sync metrics | Open the sync panel | Counts auto / patch / orphan |
+| Desktop editing loop | Edit in properties, arbitrate conflicts, save in toolbar | Writes `design/deltas/<page>.delta.yaml`, reloads on next open |
 | Point-and-click | Click a widget in the running app | Prefers `creationLocation`; writes back via `Semantics(identifier:)` |
 
 ---
@@ -178,9 +179,9 @@ Melos is deliberately not used: four packages need no release scripting. Full th
 
 | Item | Requirement |
 |---|---|
-| Flutter SDK | 3.32+ (includes Dart 3.14+) |
+| Flutter SDK | 3.50.0 (Dart 3.14+; workspace lockstep) |
 | OS | macOS / Windows / Linux |
-| Optional | Xcode (macOS builds), Visual Studio (Windows builds) |
+| Required for desktop builds | Xcode (macOS builds; if `xcode-select` points to Command Line Tools, set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`), Visual Studio (Windows builds) |
 
 ### 7.2 Install
 
@@ -193,16 +194,25 @@ dart pub get
 ### 7.3 Verify
 
 ```sh
-dart run packages/cli/bin/fide.dart validate --project templates/starter_app
+dart run packages/cli/bin/fide.dart validate --project templates/starter_app --blocks blocks
+dart run packages/cli/bin/fide.dart build --project templates/starter_app --blocks blocks --check
 ```
 
-Exit code `0` means the environment is ready.
+Exit code `0` means the environment is ready. `--check` verifies byte-for-byte determinism and runs a syntax pre-flight on the generated Dart source; `70` means unstable output or a syntax error, with no file written.
 
 ### 7.4 Upgrade and uninstall
 
 Upgrade: `git pull && dart pub get`. Uninstall: delete the directory — nothing is installed system-wide and no global command is registered.
 
-### 7.5 Containerisation
+### 7.5 Release package
+
+```sh
+./scripts/release_macos.sh   # produces dist/Fide-<version>-macos.{zip,dmg}
+```
+
+Installation, upgrade, uninstall and rollback guarantees: [docs/release.md](docs/release.md). Acceptance checklist: [docs/acceptance.md](docs/acceptance.md).
+
+### 7.6 Containerisation
 
 A desktop IDE is not containerised; `packages/cli/` runs in any image with a Dart SDK for CI validation.
 
@@ -214,18 +224,20 @@ A desktop IDE is not containerised; `packages/cli/` runs in any image with a Dar
 dart pub get
 
 # Validate the intent outline of a template project
-dart run packages/cli/bin/fide.dart validate --project templates/starter_app
+dart run packages/cli/bin/fide.dart validate --project templates/starter_app --blocks blocks
 
 # List the block library
 dart run packages/cli/bin/fide.dart blocks --project .
 
-# Desktop shell (skeleton: five panels with sample data)
+# Desktop shell (five panels backed by the template's real intent + delta)
 cd packages/ide_app && flutter run -d macos
+# Or pass an absolute project path from any directory:
+flutter run -d macos -- /absolute/path/to/your_project
 ```
 
-Exit codes (relied on by CI): `0` pass / `1` blocking errors / `2` project cannot open / `70` not implemented.
+Exit codes (relied on by CI): `0` pass / `1` blocking errors / `2` project cannot open / `64` usage error / `70` unstable generation or syntax pre-flight failure.
 
-Expected result: the desktop shell opens with five panels. Empty states honestly show "not connected" instead of a fake canvas.
+Expected result: the desktop shell opens with five panels on real data. The toolbar opens projects, saves deltas and runs validation; the canvas shows a clearly labelled source-derived preview instead of a fake runtime screenshot.
 
 ---
 
@@ -236,8 +248,8 @@ Expected result: the desktop shell opens with five panels. Empty states honestly
 | Design tokens | `design/lib/tokens.dart` | Dart constants | 47 entries | Colour, radius, spacing, weight |
 | Breakpoints | `design/` (breakpoint table) | Dart constants | 4 tiers | Material 3 window size class |
 | Block declarations | `blocks/<name>/spec.yaml` | YAML | — | Seven property types and defaults |
-| Intent outline | `<project>/intent/*.yaml` | YAML | — | Identity, priority, fold target |
-| Overlay | `<project>/overlay/*.json` | JSON | empty | Single-key deltas |
+| Intent outline | `<project>/design/intents/*.intent.yaml` | YAML | — | Identity, priority, fold target |
+| Overlay | `<project>/design/deltas/*.delta.yaml` | YAML | empty | Single-key deltas |
 
 No runtime config file, no environment variables, no hot-update switch: everything is a plain file in git, and changing configuration is a commit.
 
@@ -250,9 +262,9 @@ No runtime config file, no environment variables, no hot-update switch: everythi
 | `packages/ide_core` | Intent model, codegen, AST write-back, validation, metrics | `FideCodegen.resolve`, five validator rules |
 | `packages/material_sdk` | Block protocol and `spec.yaml` parsing | Seven property types |
 | `packages/ide_app` | Flutter desktop shell with five panels | `packages/ide_app/lib/app/ui.dart` |
-| `packages/cli` | CI entry, command `fide` | `validate` / `blocks` / `build` (pending codegen) |
+| `packages/cli` | CI entry, command `fide` | `validate` / `blocks` / `build` with `--check` |
 
-CLI exit codes are in chapter 8; `build` becomes available once codegen lands and currently returns `70`.
+CLI exit codes are in chapter 8; `build --check` verifies determinism and syntax before any file is written.
 
 ---
 
@@ -283,13 +295,13 @@ Flutter-IDE/
 
 ## 12. Performance
 
-**Not benchmarked**, so no frame rates, generation timings or memory figures are given. Known facts at skeleton stage:
+**Not benchmarked**, so no frame rates, generation timings or memory figures are given. Known facts at the current stage:
 
 | Item | Status |
 |---|---|
-| Deterministic output | Same input, same output (design goal; enters tests once codegen lands) |
-| Validation cost | Five static checks, no rendering involved |
-| Desktop shell | Five panels with sample data, no real project loaded |
+| Deterministic output | Same input, same output, verified by `build --check` and core tests |
+| Validation cost | Static checks only, no rendering involved |
+| Desktop shell | Five panels backed by the template’s real intent / delta |
 
 Benchmarks are on the roadmap; before then any performance number would be speculation and is not documented.
 
@@ -327,23 +339,21 @@ Benchmarks are on the roadmap; before then any performance number would be specu
 | material_sdk | Done | Seven property types; `spec.yaml` parsing implemented |
 | ide_core validator | Done | Leaf layout ban / required foldTo / unique id / priority range / token exists |
 | ide_core base+delta | Done | `FideCodegen.resolve`: delta wins, both values kept for the conflict panel |
-| ide_core codegen | Signature | Order: leaf → container → breakpoint → delta |
-| ide_core ast_writer | Signature | Range location plus post-write syntax check; recursive visitor pending |
-| ide_core vm_bridge | Signature | Property panel shows runtime values only, never guesses from source |
-| cli | validate / blocks available | build waits for codegen |
-| ide_app | Five-panel shell runs | Empty states say "not connected" instead of faking a canvas |
+| ide_core codegen | Done | Four breakpoints, recursive containers/leaves, official emitters, delta composition |
+| ide_core ast_writer | Done | Recursive `Semantics(identifier:)` location, pre/post syntax check |
+| ide_core vm_bridge | Done | Inspector selection events, runtime diagnostics and hot reload |
+| cli | validate / blocks / build available | build writes output; --check verifies determinism and syntax (exit 70 on failure) |
+| ide_app | Five panels + editing loop | Real intent/delta data; editable properties, conflict arbitration, save, validation, breakpoint-aware source preview; macOS Runner and widget tests |
 
 ### 15.2 Unimplemented features
 
 | Feature | Why not yet | Status |
 |---|---|---|
-| Codegen and AST write-back | Needs the `ast_writer` recursive visitor | Planned |
-| Point-and-click at runtime | Needs a complete `vm_bridge` | Planned |
-| Conflict arbitration panel | Needs both values from codegen | Planned |
+| Runtime canvas embedding | Requires native window or frame capture testing; current preview is source-derived and labelled | Unscheduled |
 | Information-architecture migration | Must be human-declared, never inferred | Unscheduled |
-| Benchmarks | Only meaningful after codegen | Planned |
+| Benchmarks and full golden coverage | Needs representative golden fixtures | Planned |
 
-Every `TODO(skeleton)` records its implementation order so that no step is skipped and diff noise does not enter at step one.
+No core link is marked "pending"; future enhancements are listed in the roadmap only.
 
 ---
 
@@ -351,13 +361,23 @@ Every `TODO(skeleton)` records its implementation order so that no step is skipp
 
 Follows Keep a Changelog and semantic versioning.
 
+### [0.2.0] - 2026-11-23
+
+- Added: `fide build` end-to-end command (validate -> codegen -> syntax pre-flight -> AST write-back); `--check` verifies determinism and syntax, exits 70 without writing on failure.
+- Added: recursive `Semantics(identifier:)` location with actionable diagnostics for missing/duplicate/invalid source.
+- Added: strict round-trip flat delta YAML plus `withOverride`, `clearNode`, and `FideProject.writeDelta` for the write-back loop.
+- Added: protocol-driven token-ref and block-registration validation with actionable Chinese diagnostics.
+- Added: four-breakpoint codegen, official emitters, VM Bridge selection/hot reload, and desktop VM toolbar controls.
+- Added: desktop five-panel shell on real data; editable properties, conflict arbitration, save/reload, breakpoint switching, validation status, project path input, canvas/outline drag with intent write-back, and clearly labelled source-preview canvas.
+- Added: macOS release script (`scripts/release_macos.sh`) producing ZIP + DMG; release/acceptance docs and write-back tests.
+- Changed: starter_app consumes the generated file directly, so runtime and generated output cannot drift.
+- Tests: `dart test packages/ide_core` 50 cases, `flutter test packages/ide_app/test` 8 cases, `dart analyze` clean.
+
 ### [0.1.0] - 2026-11-18
 
-- Added: workspace skeleton (`ide_core` / `material_sdk` / `ide_app` / `cli`) using Dart pub workspaces.
-- Added: 47 design tokens and a four-tier breakpoint table.
-- Added: seven block property types and `spec.yaml` parsing.
-- Added: five-rule validator and base + delta composition.
-- Added: `fide validate` / `fide blocks` commands with exit-code contract.
+- Added: Dart pub workspace skeleton (`ide_core` / `material_sdk` / `ide_app` / `cli`).
+- Added: 47 design tokens, four breakpoints, seven block property types and `spec.yaml` parsing.
+- Added: five-rule validator, base + delta composition, `fide validate` / `fide blocks`, and exit-code contract.
 
 ---
 
@@ -365,10 +385,11 @@ Follows Keep a Changelog and semantic versioning.
 
 | Item | Target version | Status |
 |---|---|---|
-| `ast_writer` recursive visitor and syntax check | 0.2.0 | Planned |
-| codegen: leaf → container → breakpoint → delta | 0.3.0 | Planned |
-| `vm_bridge` selection and runtime values | 0.4.0 | Planned |
-| Conflict and sync panels on real data | 0.5.0 | Planned |
+| `ast_writer` recursive visitor and syntax check | 0.2.0 | Done |
+| codegen: leaf → container → breakpoint → delta | 0.3.0 | Done |
+| `vm_bridge` selection and runtime values | 0.4.0 | Done |
+| Conflict and sync panels on real data | 0.5.0 | Done |
+| Desktop GUI packaging and manual interaction pass | 0.6.0 | Done: `scripts/release_macos.sh` + `docs/acceptance.md`; macOS release build and packaging verified |
 | Benchmarks and full golden-test coverage | 0.6.0 | Planned |
 
 All non-commitments, adjusted as needed.

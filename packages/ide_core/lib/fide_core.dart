@@ -29,6 +29,7 @@ library;
 
 export 'src/ast_writer/ast_writer.dart';
 export 'src/codegen/codegen.dart';
+export 'src/codegen/emitters.dart';
 export 'src/metrics/metrics.dart';
 export 'src/project_model/delta.dart';
 export 'src/project_model/intent.dart';
