@@ -4,7 +4,7 @@
 ///
 /// 1. 骨架阶段选定 `package:flutter/material.dart`（生态文档与示例全部按它写，
 ///    新贡献者上手零认知成本）。但 Flutter 3.50 已把它标记为 deprecated，
-///    建议改用 `package:material_ui/material_ui.dart`。两个方案各有利弊，
+///    指定下游包 `material_ui`（尚未随本机 Flutter SDK 提供）。两个方案各有利弊，
 ///    所以把切换点收在**这一个文件**里。
 /// 2. 将来若要切到 `material_ui`：改本文件的 export 一行、在 pubspec 加一个
 ///    依赖，其余 8 个界面文件一个字都不用动。

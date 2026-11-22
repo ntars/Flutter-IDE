@@ -1,7 +1,7 @@
 name: fide_design
 description: "Fide 设计令牌与断点策略表。纯 Dart，不依赖 Flutter，内核与 CLI 可直接读取。"
 publish_to: 'none'
-version: 0.1.0
+version: 0.2.0
 
 environment:
   sdk: ^3.14.0

@@ -8,6 +8,8 @@
 /// 实现片段」，本层负责把它接进产物，并交给校验器与 golden test。运行时零 AI。
 library;
 
+import 'package:fide_design/fide_design.dart';
+
 import '../project_model/delta.dart';
 import '../project_model/intent.dart';
 import '../project_model/node.dart';
@@ -104,14 +106,237 @@ final class FideCodegen {
   /// 2. 用 delta 覆盖基线中被命中的属性；
   /// 3. 产出「每断点一份」的片段列表。
   List<FideGeneratedFragment> generate(FideIntent intent, FideDelta delta) {
-    // TODO(skeleton): 逐断点生成 + delta 合成 + 物料分派。
-    //
-    // 实现顺序建议（不要跳步，跳步会让 diff 噪声在第一步就混进来）：
-    //   1. 单档位、单叶子的最小闭环：text 物料 → 一段 Text(...)；
-    //   2. 加上容器：Row/Column 递归包 children；
-    //   3. 加上 LayoutBuilder 外层与断点分派；
-    //   4. 最后才接 delta。
-    throw UnimplementedError('FideCodegen.generate 待实现（骨架阶段）');
+    if (intent.page.id != delta.page) {
+      throw ArgumentError.value(
+        delta.page,
+        'delta.page',
+        '覆盖层属于页面 ${delta.page}，不能生成页面 ${intent.page.id}。',
+      );
+    }
+
+    final out = <FideGeneratedFragment>[];
+    for (final breakpoint in FideBreakpoints.all) {
+      final sectionExpressions = <String>[
+        for (final section in intent.page.sections)
+          _layoutBuilder(
+            _emitNode(node: section, breakpoint: breakpoint.id, delta: delta),
+          ),
+      ];
+
+      final body = sectionExpressions.isEmpty
+          ? 'const SizedBox.shrink()'
+          : 'Column(\n'
+              '  crossAxisAlignment: CrossAxisAlignment.stretch,\n'
+              '  children: [\n'
+              '${sectionExpressions.map((e) => _indent(e, 4)).join(',\n')}\n'
+              '  ],\n'
+              ')';
+
+      out.add(
+        FideGeneratedFragment(
+          nodeId: '${intent.page.id}/${breakpoint.id}',
+          source: body,
+          semanticsIdentifier: '${intent.page.id}/${breakpoint.id}',
+        ),
+      );
+    }
+    return out;
+  }
+
+  String _emitNode({
+    required FideNode node,
+    required String breakpoint,
+    required FideDelta delta,
+  }) {
+    final effective = _applyDelta(node, breakpoint, delta);
+    final widget = effective.isLeaf
+        ? _emitLeaf(effective, breakpoint, delta)
+        : _emitContainer(effective, breakpoint, delta);
+
+    return 'Semantics(\n'
+        "  identifier: '${_escapeDartString(node.id)}',\n"
+        '  child: ${_indentAfterFirst(widget, 2)},\n'
+        ')';
+  }
+
+  FideNode _applyDelta(FideNode node, String breakpoint, FideDelta delta) {
+    final nextProps = Map<String, Object?>.of(node.props);
+    var nextLayout = node.layout;
+
+    for (final path in delta.pathsOf(node.id, breakpoint)) {
+      final value = delta.pick(node.id, breakpoint, path)!.value;
+      if (path.startsWith('props.')) {
+        final name = path.substring('props.'.length);
+        if (name.isEmpty || name.contains('.')) {
+          throw ArgumentError.value(path, 'delta.path', '不支持的属性路径。');
+        }
+        nextProps[name] = value;
+        continue;
+      }
+
+      if (path.startsWith('layout.')) {
+        if (!node.isContainer || nextLayout == null) {
+          throw ArgumentError.value(
+            path,
+            'delta.path',
+            '叶子节点 ${node.id} 不能覆盖 layout 属性。',
+          );
+        }
+        final field = path.substring('layout.'.length);
+        nextLayout = switch (field) {
+          'dir' => FideLayout(
+            dir: _parseLayoutDir(value, node.id),
+            gap: nextLayout.gap,
+            span: nextLayout.span,
+          ),
+          'gap' => FideLayout(
+            dir: nextLayout.dir,
+            gap: _number(value, node.id, path),
+            span: nextLayout.span,
+          ),
+          _ => throw ArgumentError.value(
+            path,
+            'delta.path',
+            '不支持的 layout 字段。',
+          ),
+        };
+        continue;
+      }
+
+      throw ArgumentError.value(path, 'delta.path', '不支持的覆盖路径。');
+    }
+
+    return node.withProps(nextProps).withLayout(nextLayout);
+  }
+
+  String _emitLeaf(FideNode node, String breakpoint, FideDelta delta) {
+    final widgetId = node.widget;
+    if (widgetId == null) {
+      throw ArgumentError.value(node.id, 'node.widget', '叶子缺少物料 id。');
+    }
+    final emitter = emitters[widgetId];
+    if (emitter == null) {
+      throw ArgumentError.value(
+        widgetId,
+        'node.widget',
+        '没有注册对应的 emitter。',
+      );
+    }
+
+    final resolved = <String, FideResolvedValue>{};
+    for (final entry in node.props.entries) {
+      resolved[entry.key] = FideCodegen.resolve(
+        nodeId: node.id,
+        breakpoint: breakpoint,
+        path: 'props.${entry.key}',
+        base: entry.value,
+        delta: delta,
+      );
+    }
+    return emitter.emitLeaf(node, resolved);
+  }
+
+  String _emitContainer(FideNode node, String breakpoint, FideDelta delta) {
+    final layout = node.layout;
+    if (layout == null) {
+      throw ArgumentError.value(node.id, 'node.layout', '容器缺少 layout。');
+    }
+
+    final children = <String>[
+      for (final child in node.children)
+        _emitNode(node: child, breakpoint: breakpoint, delta: delta),
+    ];
+
+    final emitter = node.widget == null ? null : emitters[node.widget];
+    if (emitter != null) {
+      return emitter.emitContainer(node, children);
+    }
+    return _flex(layout, children);
+  }
+
+  String _flex(FideLayout layout, List<String> children) {
+    final axis = layout.dir == FideLayoutDir.row
+        ? 'Axis.horizontal'
+        : 'Axis.vertical';
+    final cross = layout.dir == FideLayoutDir.row
+        ? 'CrossAxisAlignment.center'
+        : 'CrossAxisAlignment.stretch';
+    final spaced = <String>[];
+    for (final child in children) {
+      if (spaced.isNotEmpty && layout.gap > 0) {
+        final gap = _numLiteral(layout.gap);
+        spaced.add(
+          layout.dir == FideLayoutDir.row
+              ? 'SizedBox(width: $gap)'
+              : 'SizedBox(height: $gap)',
+        );
+      }
+      spaced.add(child);
+    }
+
+    return 'Flex(\n'
+        '  direction: $axis,\n'
+        '  crossAxisAlignment: $cross,\n'
+        '  mainAxisSize: MainAxisSize.min,\n'
+        '  children: [\n'
+        '${spaced.map((e) => _indent(e, 4)).join(',\n')}\n'
+        '  ],\n'
+        ')';
+  }
+
+  String _layoutBuilder(String child) =>
+      'LayoutBuilder(\n'
+      '  builder: (context, constraints) {\n'
+      '    return ConstrainedBox(\n'
+      '      constraints: const BoxConstraints(),\n'
+      '      child: ${_indentAfterFirst(child, 6)},\n'
+      '    );\n'
+      '  },\n'
+      ')';
+
+  static String _indent(String text, int spaces) {
+    final pad = ' ' * spaces;
+    return text.split('\n').map((line) => '$pad$line').join('\n');
+  }
+
+  /// 只缩进后续行：用于 `child: <expr>` 这种首行已经有前缀的位置。
+  static String _indentAfterFirst(String text, int spaces) {
+    final pad = ' ' * spaces;
+    final lines = text.split('\n');
+    for (var i = 1; i < lines.length; i++) {
+      lines[i] = '$pad${lines[i]}';
+    }
+    return lines.join('\n');
+  }
+
+  static String _escapeDartString(String raw) => raw
+      .replaceAll(r'\', r'\\')
+      .replaceAll("'", r"\'")
+      .replaceAll('\n', r'\n')
+      .replaceAll('\r', r'\r')
+      .replaceAll('\t', r'\t');
+
+  static String _numLiteral(num value) => value is double
+      ? (value == value.truncateToDouble()
+          ? value.toStringAsFixed(1)
+          : value.toString())
+      : value.toString();
+
+  static double _number(Object? value, String nodeId, String path) {
+    if (value is num) return value.toDouble();
+    throw ArgumentError.value(value, path, '节点 $nodeId 的 $path 必须是数字。');
+  }
+
+  static FideLayoutDir _parseLayoutDir(Object? value, String nodeId) {
+    if (value is String) {
+      final dir = FideLayoutDir.parse(value);
+      if (dir != null) return dir;
+    }
+    throw ArgumentError.value(
+      value,
+      'layout.dir',
+      '节点 $nodeId 的 layout.dir 必须是 row/column/wrap/grid 之一。',
+    );
   }
 
   /// 合成单个属性：`产物 = base + delta`。

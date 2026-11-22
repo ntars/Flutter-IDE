@@ -76,6 +76,31 @@ final class FideProject {
     return FideIntent.parse(file.readAsStringSync());
   }
 
+  /// 写入某页的覆盖层。
+  ///
+  /// 序列化在写盘前完成；[FideDelta.toYaml] 保证稳定顺序与类型保真。
+  /// 写回是「用户点了保存」之后唯一改磁盘的地方，不在这里做校验：
+  /// 校验发生在生成前，用户写下的中间态也必须能落盘后被再次打开修正。
+  void writeDelta(String pageId, FideDelta delta) {
+    final file = File(
+      p.join(root, FideProjectPaths.deltas, '$pageId.delta.yaml'),
+    );
+    file.parent.createSync(recursive: true);
+    file.writeAsStringSync(delta.toYaml());
+  }
+
+  /// 写入某页的意图大纲。
+  ///
+  /// 与 [writeDelta] 对称：意图是唯一真源，画布拖拽/物料新增必须落到这里。
+  /// 序列化前不在这里做校验，校验发生在生成之前；中间态也应能保存后修正。
+  void writeIntent(String pageId, FideIntent intent) {
+    final file = File(
+      p.join(root, FideProjectPaths.intents, '$pageId.intent.yaml'),
+    );
+    file.parent.createSync(recursive: true);
+    file.writeAsStringSync(intent.toYaml());
+  }
+
   /// 读取某页的覆盖层。文件不存在时返回空覆盖层而不是失败——
   /// 「没有微调过」是正常状态，不是错误。
   FideDelta readDelta(String pageId) {

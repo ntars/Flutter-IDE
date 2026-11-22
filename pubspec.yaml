@@ -15,3 +15,4 @@ workspace:
   - packages/material_sdk
   - packages/cli
   - packages/ide_app
+  - templates/starter_app

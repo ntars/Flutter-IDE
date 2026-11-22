@@ -241,6 +241,34 @@ final class FideNode {
     children: List.unmodifiable(next),
   );
 
+  /// 生成只替换了 [props] 的新节点。
+  ///
+  /// base + delta 合成后的属性不能直接写回原节点：意图树是不可变真源，
+  /// 把 delta 混进去会污染 base，下一次生成就分不清哪些值来自覆盖层。
+  FideNode withProps(Map<String, Object?> next) => FideNode(
+    id: id,
+    kind: kind,
+    layout: layout,
+    widget: widget,
+    priority: priority,
+    foldTo: foldTo,
+    props: Map.unmodifiable(next),
+    children: children,
+  );
+
+  /// 生成只替换了 [layout] 的新节点。用于把 delta 的 `layout.*` 覆盖
+  /// 应用到当前断点，而不改磁盘上的意图文档。
+  FideNode withLayout(FideLayout? next) => FideNode(
+    id: id,
+    kind: kind,
+    layout: next,
+    widget: widget,
+    priority: priority,
+    foldTo: foldTo,
+    props: props,
+    children: children,
+  );
+
   @override
   String toString() => 'FideNode($id, ${kind.name})';
 }

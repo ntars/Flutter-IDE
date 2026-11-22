@@ -29,6 +29,56 @@ jobs:
           cache: true
       - run: dart pub get
       - run: dart analyze
-      - run: dart test
+      - name: core tests
+        run: dart test packages/ide_core
       - name: validate templates
-        run: dart run packages/cli/bin/fide.dart validate --project templates/starter_app
+        run: dart run packages/cli/bin/fide.dart validate --project templates/starter_app --blocks blocks
+      - name: build templates
+        run: dart run packages/cli/bin/fide.dart build --project templates/starter_app --blocks blocks --check
+      - name: desktop shell tests
+        run: flutter test packages/ide_app/test
+      - name: desktop shell analyze
+        run: flutter analyze packages/ide_app
+      - name: starter app analyze
+        run: flutter analyze templates/starter_app
+
+  desktop_builds:
+    name: desktop release (${{ matrix.os }})
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          channel: stable
+          cache: true
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - run: dart pub get
+      - name: Build macOS release
+        if: runner.os == 'macOS'
+        run: flutter build macos --release
+      - name: Build Linux release
+        if: runner.os == 'Linux'
+        run: flutter build linux --release
+      - name: Build Windows release
+        if: runner.os == 'Windows'
+        run: flutter build windows --release
+      - name: Upload Fide binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fide-${{ runner.os }}
+          path: |
+            packages/ide_app/build/macos/Build/Products/Release/Fide.app/**
+            packages/ide_app/build/linux/arm64/release/bundle/**
+            packages/ide_app/build/linux/x64/release/bundle/**
+            packages/ide_app/build/windows/x64/runner/Release/**
+          if-no-files-found: error

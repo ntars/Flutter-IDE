@@ -53,57 +53,209 @@ class _FideShellState extends State<FideShell> {
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
+    final sidebar = _Sidebar(
+      status: s.status,
+      pages: s.page == null ? const [] : [s.page!.intent.page.id],
+      activePage: s.activePageId,
+    );
+    final canvas = Expanded(
+      child: CanvasPanel(
+        breakpoint: s.breakpoint,
+        onBreakpoint: s.setBreakpoint,
+        nodeCount: s.page?.intent.page.walk().length ?? 0,
+        connected: s.page != null,
+        snapshot: s.page,
+        selectedNodeId: s.selectedNodeId,
+        onSelect: s.selectNode,
+        onMove: s.moveNode,
+        onAdd: (parent, id, block) => s.addNode(parentId: parent, nodeId: id, blockId: block),
+        availableBlockIds: s.blocks?.specs.keys.toList() ?? const [],
+      ),
+    );
+    final rightPanel = SizedBox(
+      width: fidePropsPanelWidth,
+      child: Column(
+        children: [
+          _RightTabBar(
+            active: _rightTab,
+            onChanged: (t) => setState(() => _rightTab = t),
+          ),
+          const Divider(height: 1, color: FideColors.lineSoft),
+          Expanded(
+            child: switch (_rightTab) {
+              _RightTab.props => PropsPanel(
+                page: s.page,
+                selectedNodeId: s.selectedNodeId,
+                selectionDetail: s.selectionDetail,
+                blocks: s.blocks,
+                breakpoint: s.breakpoint,
+                onOverride: (o) => s.setOverride(
+                  nodeId: o.nodeId,
+                  path: o.path,
+                  value: o.value,
+                ),
+                onClearOverrides: s.clearNodeOverrides,
+              ),
+              _RightTab.conflict => ConflictPanel(
+                page: s.page,
+                onAcceptMine: s.acceptMine,
+                onDiscardMine: s.discardMine,
+              ),
+              _RightTab.metrics => MetricsPanel(page: s.page),
+            },
+          ),
+        ],
+      ),
+    );
 
     return Scaffold(
       backgroundColor: FideColors.canvas,
       body: LayoutBuilder(
         builder: (context, box) {
-          // 1100 以下收起大纲与右栏，只留画布。骨架阶段不做抽屉——
-          // 抽屉要么有动画、要么会挡住画布，两者都得实测过才敢放进去。
           final wide = box.maxWidth >= fideWindowMinWidth;
+          final outline = SizedBox(
+            width: 260,
+            child: OutlinePanel(
+              page: s.page,
+              selectedNodeId: s.selectedNodeId,
+              onSelect: s.selectNode,
+              onMove: s.moveNode,
+              onAdd: (parent, node, block) => s.addNode(
+                parentId: parent,
+                nodeId: node,
+                blockId: block,
+              ),
+              availableBlockIds: s.blocks?.specs.keys.toList() ?? const <String>[],
+            ),
+          );
 
-          return Row(
+          return Column(
             children: [
-              const _Sidebar(),
-              const VerticalDivider(width: 1, color: FideColors.lineSoft),
-              if (wide && s.outlineVisible) ...[
-                SizedBox(
-                  width: 260,
-                  child: OutlinePanel(
-                    selectedNodeId: s.selectedNodeId,
-                    onSelect: s.selectNode,
-                  ),
-                ),
-                const VerticalDivider(width: 1, color: FideColors.lineSoft),
-              ],
-              const Expanded(child: CanvasPanel()),
-              if (wide) ...[
-                const VerticalDivider(width: 1, color: FideColors.lineSoft),
-                SizedBox(
-                  width: fidePropsPanelWidth,
-                  child: Column(
-                    children: [
-                      _RightTabBar(
-                        active: _rightTab,
-                        onChanged: (t) => setState(() => _rightTab = t),
-                      ),
-                      const Divider(height: 1, color: FideColors.lineSoft),
+              SizedBox(height: 40, child: _Toolbar(state: s)),
+              const Divider(height: 1, color: FideColors.lineSoft),
+              Expanded(
+                child: Row(
+                  children: [
+                    sidebar,
+                    const VerticalDivider(width: 1, color: FideColors.lineSoft),
+                    if (!wide)
                       Expanded(
-                        child: switch (_rightTab) {
-                          _RightTab.props => PropsPanel(
-                            selectedNodeId: s.selectedNodeId,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(FideGap.x4),
+                            child: Text(
+                              '窗口至少 ${fideWindowMinWidth.toInt()}px 才显示大纲与属性面板。',
+                              textAlign: TextAlign.center,
+                              style: fideText(12, color: FideColors.inkTertiary),
+                            ),
                           ),
-                          _RightTab.conflict => const ConflictPanel(),
-                          _RightTab.metrics => const MetricsPanel(),
-                        },
-                      ),
+                        ),
+                      )
+                    else ...[
+                      if (s.outlineVisible) ...[
+                        outline,
+                        const VerticalDivider(width: 1, color: FideColors.lineSoft),
+                      ],
+                      canvas,
+                      const VerticalDivider(width: 1, color: FideColors.lineSoft),
+                      rightPanel,
                     ],
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// 顶部工具条：打开项目 / 保存 / 校验，取代纯只读外壳。
+class _Toolbar extends StatefulWidget {
+  const _Toolbar({required this.state});
+  final FideShellState state;
+
+  @override
+  State<_Toolbar> createState() => _ToolbarState();
+}
+
+class _ToolbarState extends State<_Toolbar> {
+  late final TextEditingController _controller;
+  late final TextEditingController _vmController;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.state.projectRoot ?? '');
+    _vmController = TextEditingController(text: widget.state.vmUri);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _vmController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.state;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: FideGap.x3),
+      child: Row(
+        children: [
+          const Text('项目', style: TextStyle(fontSize: 11)),
+          const SizedBox(width: FideGap.x2),
+          Expanded(
+            child: TextField(
+              controller: _controller,
+              style: fideText(11),
+              decoration: const InputDecoration(
+                isDense: true,
+                hintText: '项目根目录（含 design/intents 与 blocks）',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              ),
+              onSubmitted: (_) => s.openProject(_controller.text.trim()),
+            ),
+          ),
+          const SizedBox(width: FideGap.x2),
+          TextButton(onPressed: () => s.openProject(_controller.text.trim()), child: const Text('打开')),
+          const Spacer(),
+          if (s.hasUnsavedChanges)
+            const Padding(
+              padding: EdgeInsets.only(right: FideGap.x2),
+              child: Text('● 未保存', style: TextStyle(fontSize: 11, color: Colors.orange)),
+            ),
+          TextButton(onPressed: s.saveAndReload, child: const Text('保存')),
+          TextButton(onPressed: s.verifyBuild, child: const Text('校验/生成自检')),
+          const SizedBox(width: FideGap.x2),
+          SizedBox(
+            width: 170,
+            child: TextField(
+              controller: _vmController,
+              style: fideText(11),
+              decoration: const InputDecoration(
+                isDense: true,
+                hintText: 'VM Service ws://…',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => s.connectVm(_vmController.text),
+            child: Text(s.vmConnected ? '重连 VM' : '连接 VM'),
+          ),
+          if (s.vmConnected)
+            IconButton(
+              onPressed: s.disconnectVm,
+              icon: const Icon(Icons.link_off, size: 16),
+              tooltip: '断开 VM',
+            ),
+          TextButton(onPressed: s.hotReload, child: const Text('热重载')),
+        ],
       ),
     );
   }
@@ -167,7 +319,15 @@ class _RightTabBar extends StatelessWidget {
 /// 只有三组：项目（页面列表）、物料、设置。骨架阶段不做图标栏——
 /// 240 宽足够直接放文字，加图标只会让菜单变成一列符号。
 class _Sidebar extends StatelessWidget {
-  const _Sidebar();
+  const _Sidebar({
+    required this.status,
+    required this.pages,
+    required this.activePage,
+  });
+
+  final String status;
+  final List<String> pages;
+  final String activePage;
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +358,8 @@ class _Sidebar extends StatelessWidget {
           ),
           const Divider(height: 1, color: FideColors.lineSoft),
           const _NavGroupLabel('页面'),
-          const _NavItem(label: 'home', active: true),
+          for (final pageId in pages)
+            _NavItem(label: pageId, active: pageId == activePage),
           const _NavGroupLabel('物料'),
           const _NavItem(label: 'ntars.text'),
           const _NavItem(label: 'ntars.button'),
@@ -208,7 +369,7 @@ class _Sidebar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(FideGap.x3),
             child: Text(
-              fideStage,
+              status.isEmpty ? fideStage : status,
               style: fideText(
                 10,
                 color: FideColors.inkTertiary,

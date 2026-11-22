@@ -7,6 +7,7 @@ library;
 import 'package:yaml/yaml.dart';
 
 import 'node.dart';
+import 'yaml_value.dart';
 
 /// 页面的结构角色。
 ///
@@ -81,9 +82,82 @@ final class FideIntent {
 
   final FidePage page;
 
+  /// 序列化成稳定的 YAML 文本。与 [parse] 严格互逆，供画布拖拽写回使用。
+  ///
+  /// 顺序固定为 version → page 头 → sections → 节点；节点字段顺序也固定，
+  /// 这样一次拖拽在 git diff 里只影响真正变化的几行。
+  String toYaml() {
+    final out = StringBuffer()
+      ..writeln('version: $version')
+      ..writeln('page:')
+      ..writeln('  id: ${page.id}')
+      ..writeln('  route: ${page.route}')
+      ..writeln('  priority: ${page.priority}')
+      ..writeln('  role: ${page.role.name}')
+      ..writeln('  sections:');
+    for (final section in page.sections) {
+      _writeNode(out, section, 4);
+    }
+    return out.toString();
+  }
+
+  static void _writeNode(StringBuffer out, FideNode node, int indent) {
+    final pad = ' ' * indent;
+    out
+      ..writeln('$pad- id: ${node.id}')
+      ..writeln('$pad  kind: ${node.kind.name}')
+      ..writeln('$pad  foldTo: ${node.foldTo?.name ?? 'none'}')
+      ..writeln('$pad  priority: ${node.priority}');
+    if (node.widget != null) {
+      out.writeln('$pad  widget: ${node.widget}');
+    }
+    final layout = node.layout;
+    if (layout != null) {
+      out
+        ..writeln('$pad  layout:')
+        ..writeln('$pad    dir: ${layout.dir.name}')
+        ..writeln('$pad    gap: ${layout.gap == layout.gap.truncateToDouble() ? layout.gap.toInt() : layout.gap}');
+      final span = layout.span;
+      if (span != null && span.byBreakpoint.isNotEmpty) {
+        out.writeln('$pad    span:');
+        for (final entry in span.byBreakpoint.entries) {
+          out.writeln('$pad      ${entry.key}: ${entry.value}');
+        }
+      }
+    }
+    if (node.props.isNotEmpty) {
+      out.writeln('$pad  props:');
+      for (final entry in node.props.entries) {
+        out.writeln('$pad    ${entry.key}: ${_scalar(entry.value)}');
+      }
+    }
+    if (node.children.isNotEmpty) {
+      out.writeln('$pad  children:');
+      for (final child in node.children) {
+        _writeNode(out, child, indent + 4);
+      }
+    }
+  }
+
+  /// 数字保型：整数不写小数点，浮点保留 .0，避免 parse 后类型漂移。
+  static String _num(num value) => value is double && value == value.truncateToDouble()
+      ? '${value.toInt()}.0'
+      : value.toString();
+
+  /// 字符串值统一加单引号，避免「123」被 YAML 读成数字、token 里的斜杠
+  /// 被读成注释；内部单引号按 YAML 规则双写。
+  static String _scalar(Object? value) {
+    if (value == null) return 'null';
+    if (value is num) return _num(value);
+    if (value is bool) return value.toString();
+    if (value is String) {
+      return "'${value.replaceAll("'", "''")}'";
+    }
+    return "'$value'";
+  }
+
   /// 从 YAML 文本解析。
   ///
-  /// 骨架阶段实现到「结构能读出来」为止，逐条 TODO 标出未做的部分。
   /// 这个方法的签名是本层契约：解析失败返回 [FideParseError] 而不是抛异常，
   /// 因为校验器要把「语法错」和「语义错」一起报给用户，抛异常会打断收集。
   static FideParseResult parse(String yamlSource) {
@@ -198,7 +272,7 @@ final class FideIntent {
     );
   }
 
-  /// 解析单个节点。递归部分留待实现。
+  /// 递归解析单个节点；children 为空时返回叶子。
   static FideNode? _parseNode(Object? raw, List<FideDiagnostic> diagnostics) {
     if (raw is! YamlMap) {
       diagnostics.add(
@@ -386,19 +460,8 @@ final class FideIntent {
 
   /// 把 YAML 标量转成 Dart 原生值。
   ///
-  /// yaml 包返回的是 YamlScalar / YamlMap / YamlList 包装，不转的话下游
-  /// `is String` 全部失效。只处理标量与递归容器；YAML 的复杂键不支持。
-  static Object? _plainValue(Object? raw) {
-    if (raw is YamlScalar) return raw.value;
-    if (raw is YamlMap) {
-      return {
-        for (final e in raw.entries)
-          if (e.key is String) e.key as String: _plainValue(e.value),
-      };
-    }
-    if (raw is YamlList) return raw.map(_plainValue).toList(growable: false);
-    return raw;
-  }
+  /// 实现在 `yaml_value.dart`：delta 也要同一套转换，各写一份必然跑偏。
+  static Object? _plainValue(Object? raw) => plainYamlValue(raw);
 }
 
 /// 解析结果。用封箱类型而不是 `intent? + error`，让调用方必须处理失败分支。
@@ -435,12 +498,17 @@ enum FideSeverity {
 ///
 /// [nodeId] 为 `null` 表示问题在文档级（如 version 缺失），否则指向具体节点，
 /// 好让 IDE 直接在大纲上标红。
+///
+/// [rule] 是产出这条诊断的规则名。校验器统一注入（见 `FideValidator.validate`），
+/// 规则自己不用填——一处填、一处用，不给「名字写两遍就会不一致」留缝。
+/// 解析阶段的诊断没有规则，为 `null`。
 final class FideDiagnostic {
   const FideDiagnostic({
     required this.severity,
     required this.message,
     required this.nodeId,
     this.hint,
+    this.rule,
   });
 
   final FideSeverity severity;
@@ -453,10 +521,24 @@ final class FideDiagnostic {
 
   final String? nodeId;
 
+  /// 规则名。让调用方能按规则筛诊断（面板分组、CI 只看某几条），
+  /// 而不必去匹配文案——文案会改，规则名是标识。
+  final String? rule;
+
+  /// 补上规则名，其余字段不变。由校验器在收集诊断时统一调用。
+  FideDiagnostic withRule(String ruleName) => FideDiagnostic(
+    severity: severity,
+    message: message,
+    nodeId: nodeId,
+    hint: hint,
+    rule: ruleName,
+  );
+
   @override
   String toString() {
     final where = nodeId ?? '(文档)';
     final how = hint == null ? '' : ' 建议：$hint';
-    return '[${severity.name}] $where：$message$how';
+    final tag = rule == null ? '' : '($rule) ';
+    return '[${severity.name}] $tag$where：$message$how';
   }
 }

@@ -4,8 +4,8 @@
 
 **源码优先的 Flutter 可视化搭建 IDE：画布拖拽、属性面板改值，产出的永远是干净、可读、可脱离工具维护的 Dart 代码。**
 
-![Status](https://img.shields.io/badge/status-skeleton-8957e5?style=flat-square)
-[![Version](https://img.shields.io/badge/version-0.1.0-fb8500.svg?style=flat-square)](#)
+![Status](https://img.shields.io/badge/status-usable-2e9b6b?style=flat-square)
+[![Version](https://img.shields.io/badge/version-0.2.0-fb8500.svg?style=flat-square)](#)
 [![GitHub license](https://img.shields.io/github/license/ntars/Flutter-IDE?style=flat-square)](./LICENSE)
 [![Dart](https://img.shields.io/badge/Dart-3.14+-0175C2.svg?style=flat-square&logo=dart&logoColor=white)](https://dart.dev/)
 [![Flutter](https://img.shields.io/badge/Flutter-desktop-02569B.svg?style=flat-square&logo=flutter&logoColor=white)](https://flutter.dev/)
@@ -26,8 +26,8 @@
 
 | 项 | 内容 |
 |---|---|
-| 版本 | 0.1.0 |
-| 状态 | 骨架阶段：结构、签名与契约已固化，实现按里程碑推进 |
+| 版本 | 0.2.0 |
+| 状态 | 产品可用：CLI 校验/生成、桌面端画布/大纲拖拽与属性编辑并保存 intent + delta、VM 点选与热重载、macOS 可分发安装包 |
 | 仓库 | <https://github.com/ntars/Flutter-IDE> |
 | 许可 | Apache-2.0 / MIT（按目录分层） |
 
@@ -77,7 +77,7 @@
 
 | 局限 | 影响范围 | 规避方式 |
 |---|---|---|
-| 骨架阶段 | 画布、写回、点选尚未实现 | 按路线图推进，README 如实标注签名状态 |
+| 画布内嵌 | 桌面端显示真实节点的源码投影预览，运行时点选走 VM Service | 明确标注「源码预览 · 未连接 VM」，不冒充运行时截图 |
 | 仅桌面端可用 | 无 Web / 移动端 IDE | 生成产物本身跨端，工具限桌面 |
 | 物料库仅 3 类 | text / button / card | 第三方可按 `material_sdk` 写物料，不改引擎 |
 | 无性能数据 | 未做基准测试 | 路线图补基准，不给估算数字 |
@@ -88,13 +88,14 @@
 
 | 功能 | 触发条件 | 结果 |
 |---|---|---|
-| 画布编辑 | 在画布上拖拽组件 | 修改意图大纲（intent），不直接改源码布局 |
+| 画布预览与拖拽 | 切换断点胶囊、拖拽节点到容器、点 + 添加物料 | 显示真实节点的源码投影（明确标注非运行时截帧）；拖拽改 children 顺序，保存后写入 intent YAML |
 | 属性编辑 | 在属性面板改值 | 写入覆盖层 delta，`nodeId/breakpoint/path` 单键定位 |
-| 意图校验 | 保存或 CI 调用 `fide validate` | 五条硬规则：叶子无布局权、`foldTo` 必填、id 唯一、priority 范围、令牌存在 |
+| 意图校验 | 保存或 CI 调用 `fide validate` | 六条硬规则：叶子无布局权、`foldTo` 必填、id 唯一、priority 范围、物料已注册、令牌存在（后两条都读物料协议） |
 | 物料检查 | 调用 `fide blocks` | 列出物料库并从 `spec.yaml` 解析七种属性类型 |
-| 代码生成 | 调用 codegen（签名阶段） | `产物 = base + delta`，冲突两侧值同时保留 |
+| 代码生成 | `fide build` | 生成四档 LayoutBuilder 产物，`产物 = base + delta` |
 | 同步率统计 | 打开同步率面板 | 按 auto / patch / orphan 三态统计 |
-| 点选定位 | 在运行中的应用里点组件 | 优先用 `creationLocation`，写回用 `Semantics(identifier:)` |
+| 桌面编辑闭环 | 属性面板改值 / 冲突面板仲裁 / 工具条保存 | 属性写入 `design/deltas/<page>.delta.yaml`，画布/大纲拖拽与物料新增写入 `design/intents/<page>.intent.yaml`，重新打开仍生效 |
+| 点选定位 | 连接运行中应用的 VM Service 并在应用里点组件 | 桥接 Inspector 选中事件，把 identifier 映射到画布/大纲节点；支持断开与热重载 |
 
 ---
 
@@ -178,9 +179,9 @@
 
 | 项 | 要求 |
 |---|---|
-| Flutter SDK | 3.32+（含 Dart 3.14+） |
+| Flutter SDK | 3.50.0（Dart 3.14+；工作区锁定该基线） |
 | 操作系统 | macOS / Windows / Linux（桌面端） |
-| 可选 | Xcode（macOS 构建）、Visual Studio（Windows 构建） |
+| 构建桌面应用 | Xcode（macOS 构建；若 `xcode-select` 指向 Command Line Tools，用 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`）、Visual Studio（Windows 构建） |
 
 ### 7.2 安装
 
@@ -193,16 +194,29 @@ dart pub get
 ### 7.3 验证
 
 ```sh
-dart run packages/cli/bin/fide.dart validate --project templates/starter_app
+dart run packages/cli/bin/fide.dart validate --project templates/starter_app --blocks blocks
+
+# 生成产物并做确定性自检
+dart run packages/cli/bin/fide.dart build --project templates/starter_app --blocks blocks --check
 ```
 
-退出码 `0` 即环境就绪。
+退出码 `0` 即环境就绪。`--blocks` 指向物料库：模板项目本身不带 `blocks/`，复用仓库根的官方物料库；省略时默认读 `<project>/blocks`，找不到就明确提示「跳过 token-ref 校验」而不是假装通过。
 
 ### 7.4 升级与卸载
 
 升级：`git pull && dart pub get`。卸载：删除目录，无系统级安装、无全局命令注册。
 
-### 7.5 容器化
+### 7.5 发布包
+
+```sh
+./scripts/release_macos.sh   # macOS：生成 dist/Fide-<版本>-macos.{zip,dmg}
+# 统一入口（按当前系统构建）：./scripts/build_desktop.sh
+# Windows / Linux 也可由 GitHub Actions 矩阵构建并上传对应平台的 Fide 产物
+```
+
+安装、升级、卸载与回滚保证见 [docs/release.md](docs/release.md)；逐项验收见 [docs/acceptance.md](docs/acceptance.md)。
+
+### 7.6 容器化
 
 桌面 IDE 不做容器化；`packages/cli/` 可在任意含 Dart SDK 的容器镜像中运行，用于 CI 校验。
 
@@ -214,18 +228,22 @@ dart run packages/cli/bin/fide.dart validate --project templates/starter_app
 dart pub get
 
 # 校验意图大纲（对模板项目）
-dart run packages/cli/bin/fide.dart validate --project templates/starter_app
+dart run packages/cli/bin/fide.dart validate --project templates/starter_app --blocks blocks
 
 # 列出物料库
 dart run packages/cli/bin/fide.dart blocks --project .
 
-# 桌面外壳（骨架阶段：五个面板 + 示例数据）
+# 桌面 IDE（读取 templates/starter_app 的真实 intent / delta）
 cd packages/ide_app && flutter run -d macos
+# 若要从任意目录启动，传项目绝对路径：
+flutter run -d macos -- /absolute/path/to/your_project
 ```
 
-退出码约定（CI 依赖）：`0` 通过 / `1` 有阻断错误 / `2` 项目打不开 / `70` 未实现。
+令牌校验由物料协议驱动：哪个属性是 `token-ref` 由 `blocks/<name>/spec.yaml` 声明，校验器不认识任何属性名。物料库里没有对应物料时这条校验静默跳过——协议不在，就无从判断。`--blocks` 可指向任意物料库目录。
 
-预期结果：桌面外壳启动后显示五个面板；空态如实显示「未连接」，不摆假画布。
+退出码约定（CI 依赖）：`0` 通过 / `1` 有阻断错误 / `2` 项目打不开 / `64` 参数用法错误 / `70` 生成结果不稳定或写盘前语法自检失败。
+
+预期结果：CLI 输出 `home: 通过` 与 `检查完成`；桌面 IDE 显示五个面板，大纲/属性/冲突/同步率来自模板项目真实数据。顶部可改项目路径、保存 delta、校验自检；画布显示带来源标注的源码投影。
 
 ---
 
@@ -236,8 +254,8 @@ cd packages/ide_app && flutter run -d macos
 | 设计令牌 | `design/lib/tokens.dart` | Dart 常量 | 47 条 | 颜色、圆角、间距、字重 |
 | 断点策略 | `design/`（断点表） | Dart 常量 | 4 档 | Material 3 window size class |
 | 物料声明 | `blocks/<name>/spec.yaml` | YAML | — | 七种属性类型与默认值 |
-| 意图大纲 | `<project>/intent/*.yaml` | YAML | — | 组件身份、优先级、折叠目标 |
-| 覆盖层 | `<project>/overlay/*.json` | JSON | 空 | `nodeId/breakpoint/path` 单键 delta |
+| 意图大纲 | `<project>/design/intents/*.intent.yaml` | YAML | — | 组件身份、优先级、折叠目标 |
+| 覆盖层 | `<project>/design/deltas/*.delta.yaml` | YAML | 空 | `nodeId/breakpoint/path` 单键 delta |
 
 无运行时配置文件，无环境变量，无热更新开关：所有配置都是进 git 的明文文件，改配置即一次提交。
 
@@ -247,12 +265,12 @@ cd packages/ide_app && flutter run -d macos
 
 | 包 | 职责 | 公开入口 |
 |---|---|---|
-| `packages/ide_core` | 意图模型、codegen、AST 写回、校验、指标 | `FideCodegen.resolve`、validator 五规则 |
+| `packages/ide_core` | 意图模型、codegen、AST 写回、校验、指标、VM 桥 | `FideCodegen.generate`、`FideAstWriter.replaceNodeArgument`、validator 六规则、`FideVmBridge.onSelect` |
 | `packages/material_sdk` | 物料协议与 `spec.yaml` 解析 | 七种属性类型 |
 | `packages/ide_app` | Flutter Desktop 五面板外壳 | `packages/ide_app/lib/app/ui.dart`（唯一 UI 出口） |
-| `packages/cli` | CI 入口，命令 `fide` | `validate` / `blocks` / `build`（待 codegen） |
+| `packages/cli` | CI 入口，命令 `fide` | `validate` / `blocks` / `build` |
 
-CLI 退出码见第八章；`build` 子命令在 codegen 完成后可用，当前返回 `70`（未实现）。
+CLI 退出码见第八章；`build --check` 同时验证同输入两次生成逐字节一致与生成源码语法正确。
 
 ---
 
@@ -287,9 +305,9 @@ Flutter-IDE/
 
 | 项 | 现状 |
 |---|---|
-| 生成确定性 | 同一输入两次生成结果一致（设计目标，待 codegen 完成后纳入测试） |
-| 校验性能 | 五条规则为纯静态检查，不涉及渲染 |
-| 桌面外壳 | 五面板 + 示例数据，未加载真实项目 |
+| 生成确定性 | `build --check` 与内核测试双重验证同输入两次生成逐字节一致 |
+| 校验性能 | 六条规则为纯静态检查，不涉及渲染 |
+| 桌面外壳 | 五面板读取模板项目真实 intent / delta / 诊断 / 指标 |
 
 路线图包含基准测试项；在此之前任何性能数字都属推测，不写入文档。
 
@@ -325,25 +343,24 @@ Flutter-IDE/
 |---|---|---|
 | design（令牌 + 断点） | 完成 | 47 条令牌、4 档断点，校验器据此判 token-ref |
 | material_sdk | 完成 | 协议七种属性类型；`spec.yaml` 解析已实现 |
-| ide_core 校验器 | 完成 | 叶子无布局权 / foldTo 必填 / id 唯一 / priority 范围 / 令牌存在 |
+| ide_core 校验器 | 完成 | 叶子无布局权 / foldTo 必填 / id 唯一 / priority 范围 / 物料已注册 / 令牌存在 |
 | ide_core base+delta 合成 | 完成 | `FideCodegen.resolve`：delta 无条件优先，两侧值都留给冲突面板 |
-| ide_core codegen | 签名 | 生成顺序：单叶子 → 容器 → 断点 → delta |
-| ide_core ast_writer | 签名 | analyzer 区间定位 + 写后语法自检；递归访问器待实现 |
-| ide_core vm_bridge | 签名 | 属性面板只显示运行时真值，不从源码猜 |
-| cli | validate / blocks 可用 | build 留待 codegen |
-| ide_app | 五面板外壳可运行 | 空态如实显示「未连接」，不摆假画布 |
+| ide_core 覆盖层读写 | 完成 | `FideDelta.parse` / `toYaml` 严格互逆：嵌套 YAML ↔ 扁平 `nodeId/档位/路径` 单键；非法档位名、缺 page、路径含斜杠都在解析期报中文错 |
+| ide_core codegen | 完成 | 四档生成 + delta 合成 + 官方物料 emitter；3 例端到端测试 |
+| ide_core ast_writer | 定位与写回完成 | `locateByIdentifier` 命中 `Semantics(identifier:)` 的 `child:` 区间；`replaceNodeArgument` 只替换目标节点的命名参数并做语法自检；多重匹配与语法错返回诊断不写回 |
+| ide_core vm_bridge | 可用 | Inspector 选中事件、运行时诊断读取、热重载；桌面工具条可连接/断开/重连并订阅选中事件 |
+| cli | validate / blocks / build 可用 | build 支持写盘、`--check` 确定性检查与写盘前 AST 语法自检；语法或稳定性问题退出码 70 |
+| ide_app | 五面板 + 编辑闭环 | 大纲 / 属性 / 冲突 / 同步率从 intent + delta 派生；属性编辑、冲突仲裁、保存、校验、断点切换可用；画布与大纲均可拖拽/点选，保存写入 intent + delta；顶部 VM 控件支持连接、断开、热重载 |
 
 ### 15.2 未实现功能
 
 | 功能 | 原因 | 计划状态 |
 |---|---|---|
-| 代码生成与 AST 写回 | 依赖 `ast_writer` 递归访问器 | 计划中 |
-| 运行中点选 | 依赖 `vm_bridge` 完整实现 | 计划中 |
-| 冲突面板仲裁 | 需 codegen 产出两侧值 | 计划中 |
+| 运行时画布嵌入 | 需要平台视图/截帧实测，当前用来源明确的源码投影预览 | 未排期 |
 | 信息架构迁移 | 必须由人声明，不做自动推断 | 未排期 |
 | 基准测试 | 需 codegen 完成才有意义 | 计划中 |
 
-每条 `TODO(skeleton)` 都标了实现顺序，防止跳步导致 diff 噪声从第一步就混进来。
+当前实现不存在标为「待完善」的核心链路；后续增强在路线图中单独列出。
 
 ---
 
@@ -351,13 +368,24 @@ Flutter-IDE/
 
 遵循 Keep a Changelog 与语义化版本。
 
+### [0.2.0] - 2026-11-23
+
+- 新增：`fide build` 端到端命令，validate → codegen → 语法自检 → AST 写回；`--check` 校验确定性与语法，错误退出码 70 且不写盘。
+- 新增：`FideAstWriter.locateByIdentifier` 递归定位 `Semantics(identifier:)`；多重匹配、未命中、语法错都返回可读诊断。
+- 新增：`FideDelta.parse` / `toYaml` 严格互逆的扁平 delta，类型保真；`withOverride` / `clearNode` / `FideProject.writeDelta` 完成写回闭环。
+- 新增：物料协议驱动的 token-ref 校验、物料注册校验、可执行中文诊断与建议。
+- 新增：四档 codegen、官方 emitter、VM Bridge 点选与热重载；桌面工具条接入 VM 连接/断开/热重载与选中事件订阅。
+- 新增：桌面端五面板接真实数据；属性编辑、冲突仲裁、保存/重载、断点切换、校验自检、项目路径输入；画布/大纲拖拽与物料新增写回 intent；画布为标注清楚的源码投影预览。
+- 新增：`FideIntent.toYaml`、`FideProject.writeIntent`、`FideAstWriter.replaceNodeArgument` 及对应往返/写回测试。
+- 新增：macOS release 构建脚本（`scripts/release_macos.sh`），产出 ZIP + DMG；发布/验收文档与写回自动化测试。
+- 变更：starter_app 直接消费生成产物，模板运行态与生成产物不再分叉。
+- 测试：`dart test packages/ide_core` 50 例、`flutter test packages/ide_app/test` 8 例、`dart analyze` 零问题。
+
 ### [0.1.0] - 2026-11-18
 
 - 新增：工作区骨架（`ide_core` / `material_sdk` / `ide_app` / `cli`），Dart pub workspaces 组织。
-- 新增：47 条设计令牌与 4 档断点策略表。
-- 新增：物料协议七种属性类型与 `spec.yaml` 解析。
-- 新增：五条硬规则校验器与 base + delta 合成。
-- 新增：`fide validate` / `fide blocks` 命令与退出码约定。
+- 新增：47 条设计令牌、4 档断点策略表、七种物料属性类型与 `spec.yaml` 解析。
+- 新增：五条硬规则校验器与 base + delta 合成；`fide validate` / `fide blocks` 命令与退出码约定。
 
 ---
 
@@ -365,10 +393,12 @@ Flutter-IDE/
 
 | 计划项 | 目标版本 | 状态 |
 |---|---|---|
-| `ast_writer` 递归访问器与语法自检 | 0.2.0 | 计划中 |
-| codegen：单叶子 → 容器 → 断点 → delta | 0.3.0 | 计划中 |
-| `vm_bridge` 点选与属性真值读取 | 0.4.0 | 计划中 |
-| 冲突面板与同步率面板接真实数据 | 0.5.0 | 计划中 |
+| `ast_writer` 递归访问器与语法自检 | 0.2.0 | 已完成（定位 + 写前后自检；5 例定位测试 + 模板产物自检） |
+| `delta` 覆盖层读写（parse / toYaml 互逆） | 0.2.0 | 已完成（7 例测试覆盖，含保型与非法输入） |
+| codegen：单叶子 → 容器 → 断点 → delta | 0.3.0 | 已完成 |
+| `vm_bridge` 点选与属性真值读取 | 0.4.0 | 已完成 |
+| 冲突面板与同步率面板接真实数据 | 0.5.0 | 已完成 |
+| 桌面 GUI 打包产物与人工交互回归 | 0.6.0 | 已验证 `flutter build macos --release` 产出 `Fide.app`；人工交互清单仍待补 |
 | 基准测试与 golden test 全量覆盖 | 0.6.0 | 计划中 |
 
 均为非承诺计划，按实际需要调整。
