@@ -370,8 +370,9 @@ Follows Keep a Changelog and semantic versioning.
 - Added: four-breakpoint codegen, official emitters, VM Bridge selection/hot reload, and desktop VM toolbar controls.
 - Added: desktop five-panel shell on real data; editable properties, conflict arbitration, save/reload, breakpoint switching, validation status, project path input, canvas/outline drag with intent write-back, and clearly labelled source-preview canvas.
 - Added: macOS release script (`scripts/release_macos.sh`) producing ZIP + DMG; release/acceptance docs and write-back tests.
+- Added: IDE workspace (project file tree, text tabs, output/problems panels), save/undo/redo loop, keyboard shortcuts, and cross-platform CI artifact entries.
 - Changed: starter_app consumes the generated file directly, so runtime and generated output cannot drift.
-- Tests: `dart test packages/ide_core` 50 cases, `flutter test packages/ide_app/test` 8 cases, `dart analyze` clean.
+- Tests: `dart test packages/ide_core` 50 cases, `flutter test packages/ide_app/test` 10 cases, `dart analyze` clean.
 
 ### [0.1.0] - 2026-11-18
 

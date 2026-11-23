@@ -117,11 +117,20 @@ final class FideProject {
   List<String> listPageIds() {
     final dir = Directory(p.join(root, FideProjectPaths.intents));
     if (!dir.existsSync()) return const [];
-    return dir
-        .listSync()
-        .whereType<File>()
+    // 沙盒/权限受限时 listSync 会抛 PathAccessException；此时仍可尝试按约定文件名
+    // 直接探测常见页面，不让一个目录枚举异常把整个桌面应用启动搞崩。
+    Iterable<File> candidates;
+    try {
+      candidates = dir.listSync().whereType<File>();
+    } on FileSystemException {
+      candidates = [
+        for (final name in const ['home', 'main', 'index'])
+          File(p.join(dir.path, '$name.intent.yaml')),
+      ];
+    }
+    return candidates
         .map((f) => p.basename(f.path))
-        .where((name) => name.endsWith('.intent.yaml'))
+        .where((name) => name.endsWith('.intent.yaml') && File(p.join(dir.path, name)).existsSync())
         .map((name) => name.substring(0, name.length - '.intent.yaml'.length))
         .toList(growable: false)
       ..sort();

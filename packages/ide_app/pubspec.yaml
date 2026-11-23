@@ -15,6 +15,7 @@ dependencies:
   fide_design: ^0.2.0
   fide_material_sdk: ^0.2.0
   vm_service: ^15.4.0
+  path: ^1.9.0
 
 dev_dependencies:
   flutter_test:
