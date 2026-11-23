@@ -27,7 +27,7 @@
 | 项 | 内容 |
 |---|---|
 | 版本 | 0.2.0 |
-| 状态 | 产品可用：CLI 校验/生成、桌面端画布/大纲拖拽与属性编辑并保存 intent + delta、VM 点选与热重载、macOS 可分发安装包 |
+| 状态 | 产品可用：CLI 校验/生成、桌面端项目文件树/多标签文本编辑/输出面板/快捷操作/撤销保存闭环、画布与大纲拖拽、属性编辑、VM 点选与热重载、macOS DMG/ZIP 可分发，Windows/Linux Release 入口与 CI 产物齐备 |
 | 仓库 | <https://github.com/ntars/Flutter-IDE> |
 | 许可 | Apache-2.0 / MIT（按目录分层） |
 
@@ -95,6 +95,8 @@
 | 代码生成 | `fide build` | 生成四档 LayoutBuilder 产物，`产物 = base + delta` |
 | 同步率统计 | 打开同步率面板 | 按 auto / patch / orphan 三态统计 |
 | 桌面编辑闭环 | 属性面板改值 / 冲突面板仲裁 / 工具条保存 | 属性写入 `design/deltas/<page>.delta.yaml`，画布/大纲拖拽与物料新增写入 `design/intents/<page>.intent.yaml`，重新打开仍生效 |
+| IDE 工作区 | 工具条文件夹按钮 → 项目文件树 → 点击 intent / delta / Dart / Markdown | 相对路径多标签打开；编辑后 `Cmd/Ctrl+S` 保存，撤销/重做闭环由状态层快照保证 |
+| 输出与问题面板 | 保存 / 校验 / 生成自检后查看底部区域 | 状态动作写入输出日志；校验结果进入问题面板并保留阻断诊断 |
 | 点选定位 | 连接运行中应用的 VM Service 并在应用里点组件 | 桥接 Inspector 选中事件，把 identifier 映射到画布/大纲节点；支持断开与热重载 |
 
 ---
@@ -379,7 +381,8 @@ Flutter-IDE/
 - 新增：`FideIntent.toYaml`、`FideProject.writeIntent`、`FideAstWriter.replaceNodeArgument` 及对应往返/写回测试。
 - 新增：macOS release 构建脚本（`scripts/release_macos.sh`），产出 ZIP + DMG；发布/验收文档与写回自动化测试。
 - 变更：starter_app 直接消费生成产物，模板运行态与生成产物不再分叉。
-- 测试：`dart test packages/ide_core` 50 例、`flutter test packages/ide_app/test` 8 例、`dart analyze` 零问题。
+- 新增：IDE 工作区（项目文件树、文本多标签、输出/问题面板）、保存/撤销/重做闭环、快捷键与三平台 CI 产物入口。
+- 测试：`dart test packages/ide_core` 50 例、`flutter test packages/ide_app/test` 10 例、`dart analyze` 零问题。
 
 ### [0.1.0] - 2026-11-18
 
@@ -398,7 +401,7 @@ Flutter-IDE/
 | codegen：单叶子 → 容器 → 断点 → delta | 0.3.0 | 已完成 |
 | `vm_bridge` 点选与属性真值读取 | 0.4.0 | 已完成 |
 | 冲突面板与同步率面板接真实数据 | 0.5.0 | 已完成 |
-| 桌面 GUI 打包产物与人工交互回归 | 0.6.0 | 已验证 `flutter build macos --release` 产出 `Fide.app`；人工交互清单仍待补 |
+| 桌面 GUI 打包产物与人工交互回归 | 0.6.0 | 已完成：macOS Release + DMG/ZIP + `hdiutil verify`，GUI 真实启动与项目打开/工作区交互已走查；三平台 CI 产物入口已启用 |
 | 基准测试与 golden test 全量覆盖 | 0.6.0 | 计划中 |
 
 均为非承诺计划，按实际需要调整。

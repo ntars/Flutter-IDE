@@ -18,7 +18,7 @@ export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Develope
 
 echo "==> 构建 Fide.app ($VERSION)"
 cd "$APP_DIR"
-"$FLUTTER" build macos --release
+"$FLUTTER" build macos --release --dart-define=FIDE_PROJECT_ROOT="$ROOT/templates/starter_app"
 
 mkdir -p "$OUT"
 "$ROOT/scripts/_stage_app.sh" "$VERSION"

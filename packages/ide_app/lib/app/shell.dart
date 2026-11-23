@@ -12,6 +12,7 @@ import '../conflict_panel/conflict_panel.dart';
 import '../metrics_panel/metrics_panel.dart';
 import '../outline_panel/outline_panel.dart';
 import '../props_panel/props_panel.dart';
+import '../workspace/workspace_panel.dart';
 import 'shell_state.dart';
 import 'tokens.dart';
 import 'version.dart';
@@ -32,6 +33,8 @@ class FideShell extends StatefulWidget {
 
 class _FideShellState extends State<FideShell> {
   _RightTab _rightTab = _RightTab.props;
+  bool _problemsVisible = false;
+  bool _workspaceVisible = false;
 
   @override
   void initState() {
@@ -53,11 +56,6 @@ class _FideShellState extends State<FideShell> {
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
-    final sidebar = _Sidebar(
-      status: s.status,
-      pages: s.page == null ? const [] : [s.page!.intent.page.id],
-      activePage: s.activePageId,
-    );
     final canvas = Expanded(
       child: CanvasPanel(
         breakpoint: s.breakpoint,
@@ -104,6 +102,49 @@ class _FideShellState extends State<FideShell> {
               _RightTab.metrics => MetricsPanel(page: s.page),
             },
           ),
+          if (_problemsVisible)
+            SizedBox(
+              height: 180,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: FideGap.x3),
+                    color: FideColors.inset,
+                    child: Row(
+                      children: [
+                        const Text('问题', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                        const Spacer(),
+                        IconButton(
+                          onPressed: () => setState(() => _problemsVisible = false),
+                          icon: const Icon(Icons.close, size: 14),
+                          tooltip: '关闭问题面板',
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        if (s.blockingDiagnostics.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(FideGap.x3),
+                            child: Text('无阻断问题', style: TextStyle(fontSize: 11, color: FideColors.inkTertiary)),
+                          )
+                        else
+                          for (final d in s.blockingDiagnostics)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: FideGap.x3, vertical: FideGap.x1),
+                              child: Text('• ${d.message}${d.hint == null ? '' : ' — ${d.hint}'}',
+                                  style: const TextStyle(fontSize: 11, color: FideColors.danger)),
+                            ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -131,12 +172,48 @@ class _FideShellState extends State<FideShell> {
 
           return Column(
             children: [
-              SizedBox(height: 40, child: _Toolbar(state: s)),
+              SizedBox(
+                height: 40,
+                child: _Toolbar(
+                  state: s,
+                  onVerify: () {
+                    s.verifyBuild();
+                    setState(() {
+                      _problemsVisible = true;
+                      _rightTab = _RightTab.props;
+                    });
+                  },
+                  workspaceVisible: _workspaceVisible,
+                  onToggleWorkspace: () =>
+                      setState(() => _workspaceVisible = !_workspaceVisible),
+                ),
+              ),
               const Divider(height: 1, color: FideColors.lineSoft),
               Expanded(
                 child: Row(
                   children: [
-                    sidebar,
+                    SizedBox(
+                      width: _workspaceVisible ? 460 : fideSidebarWidth,
+                      child: _workspaceVisible
+                          ? Row(
+                              children: [
+                                SizedBox(
+                                  width: 210,
+                                  child: WorkspacePanel(
+                                    state: s,
+                                    onOpenFile: s.openTextFile,
+                                  ),
+                                ),
+                                const VerticalDivider(width: 1, color: FideColors.lineSoft),
+                                Expanded(child: TextEditorTabs(state: s)),
+                              ],
+                            )
+                          : _Sidebar(
+                              status: s.status,
+                              pages: s.page == null ? const [] : [s.page!.intent.page.id],
+                              activePage: s.activePageId,
+                            ),
+                    ),
                     const VerticalDivider(width: 1, color: FideColors.lineSoft),
                     if (!wide)
                       Expanded(
@@ -163,6 +240,7 @@ class _FideShellState extends State<FideShell> {
                   ],
                 ),
               ),
+              OutputPanel(text: s.consoleOutput),
             ],
           );
         },
@@ -173,8 +251,16 @@ class _FideShellState extends State<FideShell> {
 
 /// 顶部工具条：打开项目 / 保存 / 校验，取代纯只读外壳。
 class _Toolbar extends StatefulWidget {
-  const _Toolbar({required this.state});
+  const _Toolbar({
+    required this.state,
+    required this.onVerify,
+    required this.workspaceVisible,
+    required this.onToggleWorkspace,
+  });
   final FideShellState state;
+  final VoidCallback onVerify;
+  final bool workspaceVisible;
+  final VoidCallback onToggleWorkspace;
 
   @override
   State<_Toolbar> createState() => _ToolbarState();
@@ -205,6 +291,12 @@ class _ToolbarState extends State<_Toolbar> {
       padding: const EdgeInsets.symmetric(horizontal: FideGap.x3),
       child: Row(
         children: [
+          IconButton(
+            onPressed: widget.onToggleWorkspace,
+            icon: Icon(widget.workspaceVisible ? Icons.folder_open : Icons.folder_outlined, size: 16),
+            tooltip: widget.workspaceVisible ? '切换到页面导航' : '切换到项目文件/源码',
+          ),
+          const SizedBox(width: FideGap.x1),
           const Text('项目', style: TextStyle(fontSize: 11)),
           const SizedBox(width: FideGap.x2),
           Expanded(
@@ -229,7 +321,7 @@ class _ToolbarState extends State<_Toolbar> {
               child: Text('● 未保存', style: TextStyle(fontSize: 11, color: Colors.orange)),
             ),
           TextButton(onPressed: s.saveAndReload, child: const Text('保存')),
-          TextButton(onPressed: s.verifyBuild, child: const Text('校验/生成自检')),
+          TextButton(onPressed: widget.onVerify, child: const Text('校验/生成自检')),
           const SizedBox(width: FideGap.x2),
           SizedBox(
             width: 170,

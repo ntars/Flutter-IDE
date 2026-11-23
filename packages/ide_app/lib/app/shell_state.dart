@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:fide_core/fide_core.dart';
+import 'package:path/path.dart' as p;
 import 'package:vm_service/vm_service_io.dart';
 import 'package:fide_design/fide_design.dart';
 import 'package:fide_material_sdk/fide_material_sdk.dart';
@@ -51,7 +52,8 @@ final class FidePageSnapshot {
 /// 应用外壳状态。
 final class FideShellState extends ChangeNotifier {
   FideShellState({String? projectRoot}) {
-    openProject(projectRoot ?? _defaultProjectRoot());
+    final root = projectRoot ?? _defaultProjectRoot();
+    if (root.isNotEmpty) openProject(root);
   }
 
   bool _outlineVisible = true;
@@ -69,6 +71,10 @@ final class FideShellState extends ChangeNotifier {
   bool _vmConnected = false;
   String _vmUri = '';
 
+  final List<FideTextTab> _textTabs = [];
+  int _activeTextTab = -1;
+  final List<String> _outputLines = [];
+
   bool get outlineVisible => _outlineVisible;
   String? get selectedNodeId => _selectedNodeId;
   FidePageSnapshot? get page => _page;
@@ -77,6 +83,11 @@ final class FideShellState extends ChangeNotifier {
   String? get selectionDetail => _selectionDetail;
 
   String get activePageId => _page?.intent.page.id ?? '';
+
+  List<FideTextTab> get textTabs => List.unmodifiable(_textTabs);
+  int get activeTextTab => _activeTextTab;
+  String get consoleOutput => _outputLines.join('\n');
+  List<String> get projectFiles => _listProjectFiles();
 
   /// 当前页面是否有尚未保存到 delta 文件的覆盖改动。
   bool get hasUnsavedChanges => _dirty || _intentDirty;
@@ -308,6 +319,170 @@ final class FideShellState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 打开文件为文本标签页。重复打开同一路径会激活已有标签页。
+  void openTextFile(String relativePath) {
+    final root = _projectRoot;
+    if (root == null) return;
+    final file = File(p.join(root, relativePath));
+    if (!file.existsSync()) {
+      _status = '文件不存在：$relativePath';
+      notifyListeners();
+      return;
+    }
+    final content = file.readAsStringSync();
+    final index = _textTabs.indexWhere((t) => t.path == relativePath);
+    if (index >= 0) {
+      // 重新打开文件时不覆盖用户未保存的编辑；只有干净标签才从磁盘刷新。
+      if (!_textTabs[index].dirty) {
+        _textTabs[index] = FideTextTab(path: relativePath, content: content);
+      }
+      _activeTextTab = index;
+      notifyListeners();
+      return;
+    }
+    _textTabs.add(FideTextTab(path: relativePath, content: content));
+    _activeTextTab = _textTabs.length - 1;
+    _status = '已打开 $relativePath';
+    notifyListeners();
+  }
+
+  /// 关闭标签；脏标签返回 false，要求用户先保存或撤销，避免静默丢改动。
+  bool closeTextTab(int index) {
+    if (index < 0 || index >= _textTabs.length) return false;
+    if (_textTabs[index].dirty) {
+      _status = '${_textTabs[index].path} 有未保存修改，请先保存或撤销';
+      notifyListeners();
+      return false;
+    }
+    _textTabs.removeAt(index);
+    if (_textTabs.isEmpty) {
+      _activeTextTab = -1;
+    } else {
+      _activeTextTab = _activeTextTab.clamp(0, _textTabs.length - 1);
+    }
+    notifyListeners();
+    return true;
+  }
+
+  void activateTextTab(int index) {
+    if (index < 0 || index >= _textTabs.length) return;
+    _activeTextTab = index;
+    notifyListeners();
+  }
+
+  void updateActiveText(String content) {
+    if (_activeTextTab < 0 || _activeTextTab >= _textTabs.length) return;
+    final tab = _textTabs[_activeTextTab];
+    _textTabs[_activeTextTab] = FideTextTab(
+      path: tab.path,
+      content: content,
+      dirty: true,
+      undo: [...tab.undo, tab.content],
+    );
+    notifyListeners();
+  }
+
+  bool saveActiveText() {
+    if (_activeTextTab < 0 || _activeTextTab >= _textTabs.length) return false;
+    final root = _projectRoot;
+    if (root == null) return false;
+    final tab = _textTabs[_activeTextTab];
+    final file = File(p.join(root, tab.path));
+    try {
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync(tab.content);
+      _textTabs[_activeTextTab] = FideTextTab(path: tab.path, content: tab.content);
+      _status = '已保存 ${tab.path}';
+    } catch (e) {
+      _status = '保存 ${tab.path} 失败：$e';
+    }
+    notifyListeners();
+    return true;
+  }
+
+  /// 标签级撤销/重做：保存快照而不是依赖平台 UndoManager，三平台一致。
+  bool undoActiveText() {
+    if (_activeTextTab < 0 || _activeTextTab >= _textTabs.length) return false;
+    final tab = _textTabs[_activeTextTab];
+    if (tab.undo.isEmpty) return false;
+    final previous = tab.undo.last;
+    _textTabs[_activeTextTab] = FideTextTab(
+      path: tab.path,
+      content: previous,
+      dirty: true,
+      undo: tab.undo.sublist(0, tab.undo.length - 1),
+      redo: [...tab.redo, tab.content],
+    );
+    _status = '已撤销 ${tab.path} 的编辑';
+    notifyListeners();
+    return true;
+  }
+
+  bool redoActiveText() {
+    if (_activeTextTab < 0 || _activeTextTab >= _textTabs.length) return false;
+    final tab = _textTabs[_activeTextTab];
+    if (tab.redo.isEmpty) return false;
+    final next = tab.redo.last;
+    _textTabs[_activeTextTab] = FideTextTab(
+      path: tab.path,
+      content: next,
+      dirty: true,
+      undo: [...tab.undo, tab.content],
+      redo: tab.redo.sublist(0, tab.redo.length - 1),
+    );
+    _status = '已重做 ${tab.path} 的编辑';
+    notifyListeners();
+    return true;
+  }
+
+  static bool _isProjectAccessible(String rootPath) {
+    try {
+      final pubspec = File(p.join(rootPath, 'pubspec.yaml'));
+      if (!pubspec.existsSync()) return false;
+      final intents = Directory(p.join(rootPath, FideProjectPaths.intents));
+      if (!intents.existsSync()) return false;
+      // 只探测固定文件名，避免在无权限目录上递归枚举。
+      return File(p.join(intents.path, 'home.intent.yaml')).existsSync() ||
+          File(p.join(intents.path, 'main.intent.yaml')).existsSync() ||
+          File(p.join(intents.path, 'index.intent.yaml')).existsSync();
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  List<String> _listProjectFiles() {
+    final root = _projectRoot;
+    if (root == null) return const [];
+    final dir = Directory(root);
+    if (!dir.existsSync()) return const [];
+    final files = <String>[];
+    final Iterable<FileSystemEntity> entities;
+    try {
+      entities = dir.listSync(recursive: true);
+    } on FileSystemException {
+      return const [];
+    }
+    for (final entity in entities) {
+      if (entity is! File) continue;
+      final rel = p.relative(entity.path, from: root);
+      if (rel.startsWith('build') || rel.startsWith('.dart_tool')) continue;
+      if (_isTextFile(rel)) files.add(rel);
+    }
+    files.sort();
+    return List.unmodifiable(files);
+  }
+
+  static bool _isTextFile(String path) {
+    const extensions = ['.dart', '.yaml', '.md', '.json', '.txt'];
+    return extensions.any(path.endsWith) || p.basename(path) == 'pubspec.yaml';
+  }
+
+  void _log(String line) {
+    _outputLines.add(line);
+    if (_outputLines.length > 200) _outputLines.removeAt(0);
+    notifyListeners();
+  }
+
   void setBreakpoint(String id) {
     if (id == _breakpoint) return;
     if (FideBreakpoints.byId(id) == null) return;
@@ -357,7 +532,14 @@ final class FideShellState extends ChangeNotifier {
     final page = _page;
     final root = _projectRoot;
     if (page == null || root == null) return;
-    final project = FideProject.open(root);
+    FideProject? project;
+    try {
+      project = FideProject.open(root);
+    } on FileSystemException catch (e) {
+      _status = '打不开项目：$root（${e.message}）';
+      notifyListeners();
+      return;
+    }
     if (project == null) {
       _status = '打不开项目：$root';
       notifyListeners();
@@ -372,7 +554,13 @@ final class FideShellState extends ChangeNotifier {
       _status = intentChanged
           ? '已保存 intent + delta'
           : '已保存 design/deltas/$page.intent.page.id.delta.yaml';
+      _log('[${DateTime.now().toIso8601String().substring(11, 19)}] $_status');
+      final savedStatus = _status;
       _recompute(page);
+      // 重算只刷新派生数据，不能把「刚刚保存成功」状态覆盖回编辑态。
+      _status = savedStatus;
+      _dirty = false;
+      _intentDirty = false;
     } catch (e) {
       _status = '保存失败：$e';
     }
@@ -437,9 +625,14 @@ final class FideShellState extends ChangeNotifier {
       source,
       path: 'lib/generated/${page.intent.page.id}.page.dart',
     );
-    _status = issues.isEmpty
-        ? '校验通过 · ${fragments.length} 档片段语法正常'
-        : '语法自检失败：${issues.first.message}';
+    final stamp = DateTime.now().toIso8601String().substring(11, 19);
+    if (issues.isEmpty) {
+      _status = '校验通过 · ${fragments.length} 档片段语法正常';
+      _log('[$stamp] 校验通过：${fragments.length} 档片段语法正常');
+    } else {
+      _status = '语法自检失败：${issues.first.message}';
+      _log('[$stamp] 语法自检失败：${issues.first}');
+    }
     notifyListeners();
   }
 
@@ -487,9 +680,14 @@ final class FideShellState extends ChangeNotifier {
   }
 
   void _recompute(FidePageSnapshot page) {
-    final opened = _projectRoot == null ? null : FideProject.open(_projectRoot!);
+    FideProject? opened;
+    try {
+      opened = _projectRoot == null ? null : FideProject.open(_projectRoot!);
+    } on FileSystemException {
+      opened = null;
+    }
     final blocks = FideBlockRegistry.load(
-      opened == null ? _blocksRoot(FideProject.open(Directory.current.path)!) : _blocksRoot(opened),
+      opened == null ? _repoBlocksRoot() : _blocksRoot(opened),
     );
     _blocks = blocks;
     final diagnostics = FideValidator.standard(blocks: blocks).validate(page.intent.page);
@@ -555,14 +753,33 @@ final class FideShellState extends ChangeNotifier {
 
   /// 打开一个项目并加载第一页。
   void openProject(String root) {
-    _projectRoot = root;
-    final project = FideProject.open(root);
+    // 不信任自动探测结果：沙盒下可能猜到无权访问的目录，先守住可访问性。
+    if (!_isProjectAccessible(root)) {
+      _projectRoot = null;
+      _status = '打不开项目：$root（无访问权限或不是 Flutter 项目）';
+      _page = null;
+      notifyListeners();
+      return;
+    }
+    // 权限预检不能覆盖所有文件（macOS TCC 可能在读取具体文件时才拒绝）。
+    // 读取失败必须变成界面状态，而不是 Flutter 首帧崩溃后的灰屏。
+    FideProject? project;
+    try {
+      project = FideProject.open(root);
+    } on FileSystemException catch (e) {
+      _projectRoot = null;
+      _status = '打不开项目：$root（${e.message}）';
+      _page = null;
+      notifyListeners();
+      return;
+    }
     if (project == null) {
       _status = '打不开项目：$root';
       _page = null;
       notifyListeners();
       return;
     }
+    _projectRoot = root;
     final pages = project.listPageIds();
     if (pages.isEmpty) {
       _status = '项目里没有 design/intents/*.intent.yaml';
@@ -570,18 +787,37 @@ final class FideShellState extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    _textTabs.clear();
+    _activeTextTab = -1;
+    _outputLines.clear();
     loadPage(pages.first, project: project);
   }
 
   void loadPage(String pageId, {FideProject? project}) {
-    final opened = project ?? (_projectRoot == null ? null : FideProject.open(_projectRoot!));
+    FideProject? opened;
+    try {
+      opened = project ?? (_projectRoot == null ? null : FideProject.open(_projectRoot!));
+    } on FileSystemException catch (e) {
+      _status = '读取项目失败：${e.message}';
+      _page = null;
+      notifyListeners();
+      return;
+    }
     if (opened == null) {
       _status = '请先打开一个有效项目';
       notifyListeners();
       return;
     }
 
-    final result = opened.readIntent(pageId);
+    FideParseResult result;
+    try {
+      result = opened.readIntent(pageId);
+    } on FileSystemException catch (e) {
+      _status = '读取意图文件失败：${e.message}';
+      _page = null;
+      notifyListeners();
+      return;
+    }
     final intent = switch (result) {
       FideParseSuccess(:final intent) => intent,
       FideParseError() => null,
@@ -646,8 +882,12 @@ final class FideShellState extends ChangeNotifier {
   static String _blocksRoot(FideProject project) {
     final local = Directory('${project.root}/blocks');
     if (local.existsSync()) return local.path;
-    // 开发环境里模板项目复用仓库根物料库；发布版可显式传 projectRoot。
-    // flutter run 的 cwd 是 packages/ide_app，因此同时检查仓库根与当前目录的祖先。
+    return _repoBlocksRoot();
+  }
+
+  /// 仓库内物料库是模板项目的默认块来源；找不到时退回相对路径，
+  /// 让「无块定义」变成校验诊断，而不是构造抛异常。
+  static String _repoBlocksRoot() {
     var cursor = Directory.current.absolute.path;
     while (true) {
       final candidate = Directory('$cursor/blocks');
@@ -656,7 +896,7 @@ final class FideShellState extends ChangeNotifier {
       if (parent == cursor) break;
       cursor = parent;
     }
-    return local.path;
+    return 'blocks';
   }
 
   static String _defaultProjectRoot() {
@@ -672,4 +912,23 @@ final class FideShellState extends ChangeNotifier {
     }
     return Directory.current.path;
   }
+}
+
+/// 一个可编辑的文本标签页。
+final class FideTextTab {
+  const FideTextTab({
+    required this.path,
+    required this.content,
+    this.dirty = false,
+    this.undo = const [],
+    this.redo = const [],
+  });
+
+  final String path;
+  final String content;
+  final bool dirty;
+
+  /// 每键一份编辑前快照；这里不依赖平台 UndoManager，三平台行为一致。
+  final List<String> undo;
+  final List<String> redo;
 }
