@@ -20,7 +20,7 @@
 
 **一句话定位**：一个把「画布操作」与「可读源码」绑定的 Flutter 桌面 IDE——删掉它，项目照样 `flutter run`。
 
-**仓库描述**：`源码优先的 Flutter 可视化搭建 IDE：画布拖拽与属性面板改值，产出可脱离工具维护的 Dart 代码 | Source-first visual IDE for Flutter: canvas drag, panel edits, and clean Dart you can maintain without the tool.`
+**仓库描述**：`源码优先的 Flutter 可视化 IDE：画布拖拽、属性面板改值，产出可脱离工具维护的 Dart 代码 | A source-first visual IDE for Flutter that emits clean, maintainable Dart code you can keep without the tool.`
 
 **话题标签**（20 个，仅英文）：`flutter`、`flutter-desktop`、`dart`、`ide`、`visual-editor`、`gui-builder`、`code-generation`、`codegen`、`ast`、`design-tokens`、`layout-engine`、`material-design`、`responsive-design`、`accessibility`、`cross-platform`、`desktop-app`、`developer-tools`、`intent-driven`、`source-first`、`open-source`
 
