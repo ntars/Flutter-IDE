@@ -16,3 +16,5 @@ workspace:
   - packages/cli
   - packages/ide_app
   - templates/starter_app
+dev_dependencies:
+  coverage: ^1.16.2

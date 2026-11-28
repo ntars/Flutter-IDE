@@ -28,6 +28,8 @@ jobs:
           channel: stable
           cache: true
       - run: dart pub get
+      - name: version consistency check
+        run: dart run tools/sync_version.dart --check
       - run: dart analyze
       - name: core tests
         run: dart test packages/ide_core
