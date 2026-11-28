@@ -2,7 +2,9 @@
 
 # Flutter-IDE
 
-**源码优先的 Flutter 可视化搭建 IDE：画布拖拽、属性面板改值，产出的永远是干净、可读、可脱离工具维护的 Dart 代码。**
+**面向 Flutter 开发者的可视化界面工具：在画布上拖拽控件、在属性面板中修改数值，生成的则是项目中标准的 Dart 代码。**
+
+传统拖拽工具将界面锁定在自有格式中，更换工具后即无法使用。此处画布仅是代码的一种视图：关闭工具后代码仍可编译、评审，并交由任何人维护。
 
 ![Status](https://img.shields.io/badge/status-usable-2e9b6b?style=flat-square)
 [![Version](https://img.shields.io/badge/version-0.2.0-fb8500.svg?style=flat-square)](#)
@@ -20,9 +22,9 @@
 
 **一句话定位**：一个把「画布操作」与「可读源码」绑定的 Flutter 桌面 IDE——删掉它，项目照样 `flutter run`。
 
-**仓库描述**：`源码优先的 Flutter 可视化 IDE：画布拖拽、属性面板改值，产出可脱离工具维护的 Dart 代码 | A source-first visual IDE for Flutter that emits clean, maintainable Dart code you can keep without the tool.`
+**仓库描述**：`Fide（Flutter-IDE）：面向 Flutter 开发者的可视化界面工具——在画布上拖拽控件、在属性面板中修改数值，生成的则是项目中标准的 Dart 代码 | Fide: a visual interface tool for Flutter developers — drag widgets on a canvas, edit values in a panel, and the output is standard Dart code in your project.`
 
-**话题标签**（20 个，仅英文）：`flutter`、`flutter-desktop`、`dart`、`ide`、`visual-editor`、`gui-builder`、`code-generation`、`codegen`、`ast`、`design-tokens`、`layout-engine`、`material-design`、`responsive-design`、`accessibility`、`cross-platform`、`desktop-app`、`developer-tools`、`intent-driven`、`source-first`、`open-source`
+**话题标签**（20 个，仅英文）： `ast`、`code-generation`、`code-first`、`cross-platform`、`dart`、`design-tokens`、`desktop-app`、`developer-tools`、`drag-and-drop`、`flutter`、`flutter-desktop`、`gui-builder`、`hot-reload`、`ide`、`layout-engine`、`responsive-design`、`source-first`、`visual-editor`、`visual-programming`、`widget-editor`
 
 | 项 | 内容 |
 |---|---|

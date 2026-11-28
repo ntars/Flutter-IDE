@@ -759,6 +759,217 @@ Widget build(BuildContext context) {
       ).readAsStringSync();
       expect(FideAstWriter.checkSyntax(generated), isEmpty);
     });
+
+    // F1.1: delta 合并边界测试
+    test('clearNode 清空某节点全部覆盖', () {
+      const delta = FideDelta(
+        version: 1,
+        page: 'home',
+        overrides: {
+          'hero.title/compact/props.style': FideOverride(
+            nodeId: 'hero.title',
+            breakpoint: 'compact',
+            path: 'props.style',
+            value: 'display/small',
+          ),
+          'hero/expanded/layout.dir': FideOverride(
+            nodeId: 'hero',
+            breakpoint: 'expanded',
+            path: 'layout.dir',
+            value: 'row',
+          ),
+        },
+      );
+
+      final cleared = delta.clearNode('hero.title');
+      expect(cleared.overrides.length, 1);
+      expect(cleared.pick('hero.title', 'compact', 'props.style'), isNull);
+      expect(cleared.pick('hero', 'expanded', 'layout.dir')?.value, 'row');
+    });
+
+    test('clearNode 对空 delta 无副作用', () {
+      final cleared = FideDelta.empty('home').clearNode('nonexistent');
+      expect(cleared.overrides, isEmpty);
+    });
+
+    test('同键多次 withOverride 只保留最后一条', () {
+      const delta = FideDelta(version: 1, page: 'home');
+
+      final first = delta.withOverride(
+        nodeId: 'x',
+        breakpoint: 'compact',
+        path: 'props.label',
+        value: '甲',
+      );
+      final second = first.withOverride(
+        nodeId: 'x',
+        breakpoint: 'compact',
+        path: 'props.label',
+        value: '乙',
+      );
+
+      expect(second.overrides.length, 1);
+      expect(second.pick('x', 'compact', 'props.label')!.value, '乙');
+    });
+
+    test('未知 nodeId 的 withOverride 不抛异常（delta 独立于 intent）', () {
+      const delta = FideDelta(version: 1, page: 'home');
+
+      // withOverride 只校验 nodeId 非空且不含斜杠，不校验节点是否在 intent 中存在。
+      // delta 是独立于 intent 的数据结构，生成器在合成时才会检查 nodeId 是否存在。
+      final result = delta.withOverride(
+        nodeId: 'nonexistent',
+        breakpoint: 'compact',
+        path: 'props.label',
+        value: 'x',
+      );
+      expect(result.overrides.length, 1);
+      expect(result.pick('nonexistent', 'compact', 'props.label')?.value, 'x');
+    });
+
+    test('空 delta 的 pathsOf 返回空集', () {
+      final empty = FideDelta.empty('home');
+      expect(empty.pathsOf('any', 'compact'), isEmpty);
+    });
+
+    // F1.2: intent YAML 往返测试
+    test('FideIntent.toYaml 字段顺序稳定', () {
+      const intent = FideIntent(
+        version: 1,
+        page: FidePage(
+          id: 'home',
+          route: '/',
+          priority: 1,
+          role: FidePageRole.landing,
+          sections: [
+            FideNode(
+              id: 'a',
+              kind: FideNodeKind.leaf,
+              widget: 'ntars.text',
+              foldTo: FideFoldTo.none,
+            ),
+          ],
+        ),
+      );
+
+      final first = intent.toYaml();
+      final second = intent.toYaml();
+      expect(second, first, reason: '同一 intent 两次 toYaml 必须逐字节一致。');
+    });
+
+    test('非法 foldTo 值报错并给出可读信息', () {
+      const source = '''
+version: 1
+page:
+  id: home
+  route: /
+  priority: 1
+  role: landing
+  sections:
+    - id: hero
+      kind: container
+      foldTo: invalid_value
+''';
+      final result = FideIntent.parse(source);
+      expect(result, isA<FideParseError>());
+
+      final errors = (result as FideParseError).diagnostics;
+      expect(errors.any((e) => e.message.contains('foldTo')), isTrue,
+          reason: '非法 foldTo 必须报告具体字段名，方便定位到出错位置。');
+    });
+
+    // F1.3: AST 写回边界测试
+    test('identifier 不存在时 replaceNodeArgument 返回失败', () {
+      const source = '''
+Widget build(BuildContext context) {
+  return Column(children: [
+    Semantics(identifier: 'hero.title', child: Text('标题')),
+  ]);
+}
+''';
+      final result = FideAstWriter.replaceNodeArgument(
+        source: source,
+        identifier: 'nonexistent',
+        argument: 'maxLines',
+        replacement: '3',
+      );
+      expect(result.success, isFalse);
+    });
+
+    test('节点被删后 replaceNodeArgument 返回失败', () {
+      const source = '''
+Widget build(BuildContext context) {
+  return Column(children: [
+    Semantics(identifier: 'hero.title', child: Text('标题')),
+  ]);
+}
+''';
+      // 源中只有 hero.title，尝试写回已不存在的 hero.subtitle
+      final result = FideAstWriter.replaceNodeArgument(
+        source: source,
+        identifier: 'hero.subtitle',
+        argument: 'maxLines',
+        replacement: '3',
+      );
+      expect(result.success, isFalse);
+    });
+
+    test('writeGeneratedFile 对已存在且语法正确的文件覆盖写入', () async {
+      final dir = Directory.systemTemp.createTempSync('fide_ast_writer_');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/home.page.dart');
+
+      // 先写入一个合法的 Flutter 文件
+      await file.writeAsString('''
+Widget build(BuildContext context) {
+  return Text('hello');
+}
+''');
+
+      // 用新的合法源码覆盖写入
+      await FideAstWriter.writeGeneratedFile(
+        path: file.path,
+        source: '''
+Widget build(BuildContext context) {
+  return Semantics(
+    identifier: 'hero.title',
+    child: Text('标题'),
+  );
+}
+''',
+      );
+
+      expect(file.existsSync(), isTrue);
+      final content = file.readAsStringSync();
+      expect(content, contains("identifier: 'hero.title'"));
+    });
+
+    test('writeGeneratedFile 对语法错误拒绝写入且原文件不变', () async {
+      final dir = Directory.systemTemp.createTempSync('fide_ast_writer_');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/home.page.dart');
+
+      // 先写入一个合法的 Flutter 文件
+      await file.writeAsString('''
+Widget build(BuildContext context) {
+  return Text('hello');
+}
+''');
+
+      final originalContent = file.readAsStringSync();
+
+      // 尝试写入语法错误的源码
+      await expectLater(
+        FideAstWriter.writeGeneratedFile(
+          path: file.path,
+          source: 'Widget build( { broken',
+        ),
+        throwsA(isA<FideSyntaxException>()),
+      );
+
+      // 原文件内容不应改变
+      expect(file.readAsStringSync(), originalContent);
+    });
   });
 
   group('AST 锚点定位', () {

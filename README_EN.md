@@ -2,7 +2,9 @@
 
 # Flutter-IDE
 
-**A source-first visual IDE for Flutter: drag on a canvas, edit in panels, and always get clean, readable Dart you can maintain without the tool.**
+**A visual interface tool for Flutter developers: drag widgets on a canvas and edit values in the property panel, and what is generated is standard Dart code in your project.**
+
+Traditional builders lock the UI in a private format. Flutter-IDE treats source as the only artifact: the canvas is just a view of the code, which still compiles, reviews and survives after the IDE is gone.
 
 ![Status](https://img.shields.io/badge/status-usable-2e9b6b?style=flat-square)
 [![Version](https://img.shields.io/badge/version-0.2.0-fb8500.svg?style=flat-square)](#)
@@ -22,7 +24,7 @@
 
 **Repository description**: `源码优先的 Flutter 可视化搭建 IDE：画布拖拽与属性面板改值，产出可脱离工具维护的 Dart 代码 | Source-first visual IDE for Flutter: canvas drag, panel edits, and clean Dart you can maintain without the tool.`
 
-**Topics** (20, English only): `flutter`, `flutter-desktop`, `dart`, `ide`, `visual-editor`, `gui-builder`, `code-generation`, `codegen`, `ast`, `design-tokens`, `layout-engine`, `material-design`, `responsive-design`, `accessibility`, `cross-platform`, `desktop-app`, `developer-tools`, `intent-driven`, `source-first`, `open-source`
+**Topics** (20, English only): `ast` `code-generation` `code-first` `cross-platform` `dart` `design-tokens` `desktop-app` `developer-tools` `drag-and-drop` `flutter` `flutter-desktop` `gui-builder` `hot-reload` `ide` `layout-engine` `responsive-design` `source-first` `visual-editor` `visual-programming` `widget-editor`
 
 | Item | Value |
 |---|---|
