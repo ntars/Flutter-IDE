@@ -22,7 +22,7 @@
 
 **一句话定位**：一个把「画布操作」与「可读源码」绑定的 Flutter 桌面 IDE——删掉它，项目照样 `flutter run`。
 
-**仓库描述**：`Fide（Flutter-IDE）：面向 Flutter 开发者的可视化界面工具——在画布上拖拽控件、在属性面板中修改数值，生成的则是项目中标准的 Dart 代码 | Fide: a visual interface tool for Flutter developers — drag widgets on a canvas, edit values in a panel, and the output is standard Dart code in your project.`
+**仓库描述**：`Fide（Flutter-IDE）：面向 Flutter 开发者的可视化界面工具——画布拖拽控件、属性面板改值，生成项目中标准的 Dart 代码，删掉工具照样能编译。 | Fide: a visual interface tool for Flutter developers — drag widgets on a canvas, edit values in a panel, and get standard Dart source that still compiles without the tool.`
 
 **话题标签**（20 个，仅英文）： `ast`、`code-generation`、`code-first`、`cross-platform`、`dart`、`design-tokens`、`desktop-app`、`developer-tools`、`drag-and-drop`、`flutter`、`flutter-desktop`、`gui-builder`、`hot-reload`、`ide`、`layout-engine`、`responsive-design`、`source-first`、`visual-editor`、`visual-programming`、`widget-editor`
 
@@ -255,7 +255,7 @@ flutter run -d macos -- /absolute/path/to/your_project
 
 | 配置项 | 位置 | 类型 | 默认值 | 作用 |
 |---|---|---|---|---|
-| 设计令牌 | `design/lib/tokens.dart` | Dart 常量 | 47 条 | 颜色、圆角、间距、字重 |
+| 设计令牌 | `design/lib/src/tokens.dart` | Dart 常量 | 47 条 | 颜色、圆角、间距、字重 |
 | 断点策略 | `design/`（断点表） | Dart 常量 | 4 档 | Material 3 window size class |
 | 物料声明 | `blocks/<name>/spec.yaml` | YAML | — | 七种属性类型与默认值 |
 | 意图大纲 | `<project>/design/intents/*.intent.yaml` | YAML | — | 组件身份、优先级、折叠目标 |

@@ -22,7 +22,7 @@ Traditional builders lock the UI in a private format. Flutter-IDE treats source 
 
 **One-line positioning**: a Flutter desktop IDE that binds canvas editing to readable source code — delete it and the project still runs `flutter run`.
 
-**Repository description**: `源码优先的 Flutter 可视化搭建 IDE：画布拖拽与属性面板改值，产出可脱离工具维护的 Dart 代码 | Source-first visual IDE for Flutter: canvas drag, panel edits, and clean Dart you can maintain without the tool.`
+**Repository description**: `Fide（Flutter-IDE）：面向 Flutter 开发者的可视化界面工具——画布拖拽控件、属性面板改值，生成项目中标准的 Dart 代码，删掉工具照样能编译。 | Fide: a visual interface tool for Flutter developers — drag widgets on a canvas, edit values in a panel, and get standard Dart source that still compiles without the tool.`
 
 **Topics** (20, English only): `ast` `code-generation` `code-first` `cross-platform` `dart` `design-tokens` `desktop-app` `developer-tools` `drag-and-drop` `flutter` `flutter-desktop` `gui-builder` `hot-reload` `ide` `layout-engine` `responsive-design` `source-first` `visual-editor` `visual-programming` `widget-editor`
 
@@ -247,7 +247,7 @@ Expected result: the desktop shell opens with five panels on real data. The tool
 
 | Item | Location | Type | Default | Purpose |
 |---|---|---|---|---|
-| Design tokens | `design/lib/tokens.dart` | Dart constants | 47 entries | Colour, radius, spacing, weight |
+| Design tokens | `design/lib/src/tokens.dart` | Dart constants | 47 entries | Colour, radius, spacing, weight |
 | Breakpoints | `design/` (breakpoint table) | Dart constants | 4 tiers | Material 3 window size class |
 | Block declarations | `blocks/<name>/spec.yaml` | YAML | — | Seven property types and defaults |
 | Intent outline | `<project>/design/intents/*.intent.yaml` | YAML | — | Identity, priority, fold target |
