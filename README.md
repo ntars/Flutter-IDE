@@ -456,3 +456,19 @@ Copyright © 2026 ntars and contributors. Licensed under Apache-2.0 / MIT.
 | 其余开发依赖 | 测试与 lint | 见各包 `pubspec.yaml` |
 
 完整清单与生成代码豁免条款见 [NOTICE](NOTICE)。
+
+---
+
+## 相关文件
+
+- 架构与模块边界：[`docs/architecture.md`](./docs/architecture.md)
+- 意图 schema（编辑器与模型之间的契约）：[`docs/intent-schema.md`](./docs/intent-schema.md)
+- 块协议（区间写回机制）：[`docs/block-protocol.md`](./docs/block-protocol.md)
+- 验收清单：[`docs/acceptance.md`](./docs/acceptance.md)
+- 基线快照：[`docs/baseline.md`](./docs/baseline.md)
+- 发布流程：[`docs/release.md`](./docs/release.md)
+- 参与贡献：[`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`docs/contributing.md`](./docs/contributing.md)
+- 安全策略：[`SECURITY.md`](./SECURITY.md)
+- 商标使用规则：[`TRADEMARK.md`](./TRADEMARK.md)
+- 许可：[`LICENSE`](./LICENSE) · 第三方组件：[`THIRD-PARTY.md`](./THIRD-PARTY.md)
+- English version: [`README_EN.md`](./README_EN.md)

@@ -441,3 +441,19 @@ Third-party summary:
 | Remaining dev dependencies | Tests and lint | See each `pubspec.yaml` |
 
 Full inventory and the generated-code exemption are in [NOTICE](NOTICE).
+
+---
+
+## Related Files
+
+- Architecture and module boundaries: [`docs/architecture.md`](./docs/architecture.md)
+- Intent schema (the contract between editor and model): [`docs/intent-schema.md`](./docs/intent-schema.md)
+- Block protocol (range write-back mechanism): [`docs/block-protocol.md`](./docs/block-protocol.md)
+- Acceptance checklist: [`docs/acceptance.md`](./docs/acceptance.md)
+- Baseline snapshot: [`docs/baseline.md`](./docs/baseline.md)
+- Release process: [`docs/release.md`](./docs/release.md)
+- Contributing: [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`docs/contributing.md`](./docs/contributing.md)
+- Security policy: [`SECURITY.md`](./SECURITY.md)
+- Trademark rules: [`TRADEMARK.md`](./TRADEMARK.md)
+- Licensing: [`LICENSE`](./LICENSE) · Third-party components: [`THIRD-PARTY.md`](./THIRD-PARTY.md)
+- Chinese version: [`README.md`](./README.md)
