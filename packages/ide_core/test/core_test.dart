@@ -1474,4 +1474,325 @@ overrides:
 
   });
 
+  group('覆盖层 golden 用例（CORE-07）', () {
+    test('有 delta 时 compact 档使用 display/small，其他档位使用 display/large',
+        () {
+      final result = FideIntent.parse('''version: 1
+page:
+  id: home
+  route: /
+  priority: 1
+  role: landing
+  sections:
+    - id: hero
+      kind: container
+      foldTo: none
+      layout: { dir: column, gap: 16 }
+      children:
+        - id: hero.title
+          kind: leaf
+          widget: ntars.text
+          foldTo: none
+          props: { value: 标题, style: display/large }
+        - id: hero.subtitle
+          kind: leaf
+          widget: ntars.text
+          foldTo: none
+          props: { value: 副标题, style: body/medium }
+        - id: hero.action
+          kind: leaf
+          widget: ntars.button
+          foldTo: none
+          props: { label: 开始 }
+    - id: features
+      kind: container
+      foldTo: none
+      layout: { dir: column, gap: 24 }
+      children:
+        - id: features.card1
+          kind: container
+          foldTo: none
+          layout: { dir: row, gap: 12 }
+          children:
+            - id: features.card1.icon
+              kind: leaf
+              widget: ntars.text
+              foldTo: none
+              props: { value: ★, style: display/medium }
+            - id: features.card1.text
+              kind: leaf
+              widget: ntars.text
+              foldTo: none
+              props: { value: 卡片一, style: body/large }
+        - id: features.card2
+          kind: container
+          foldTo: none
+          layout: { dir: row, gap: 12 }
+          children:
+            - id: features.card2.icon
+              kind: leaf
+              widget: ntars.text
+              foldTo: none
+              props: { value: ★, style: display/medium }
+            - id: features.card2.text
+              kind: leaf
+              widget: ntars.text
+              foldTo: none
+              props: { value: 卡片二, style: body/large }
+''');
+
+      final intent = switch (result) {
+        FideParseSuccess(:final intent) => intent,
+        FideParseError() => throw StateError('意图解析失败'),
+      };
+
+      final codegen = FideCodegen(emitters: fideOfficialEmitters());
+      final base = codegen.generate(intent, FideDelta.empty('home'));
+
+      // 验证四个断点档位都存在
+      expect(base.map((f) => f.nodeId), [
+        'home/compact',
+        'home/medium',
+        'home/expanded',
+        'home/large',
+      ]);
+
+      // 无 delta：所有档位使用 display/large (40.0)
+      for (final fragment in base) {
+        expect(fragment.source, contains('fontSize: 40.0'),
+            reason: '${fragment.nodeId} 应使用 display/large → 40.0');
+      }
+
+      // 有 delta：compact 档使用 display/small (28.0)，其他档位仍用 display/large
+      final delta = FideDelta.parse('''version: 1
+page: home
+overrides:
+  hero.title:
+    compact:
+      props.style: display/small
+''');
+
+      final withDelta = codegen.generate(intent, delta);
+
+      // compact 档应使用 delta 覆盖的 display/small → fontSize: 28.0
+      final compact = withDelta.firstWhere((f) => f.nodeId == 'home/compact');
+      expect(compact.source, contains('fontSize: 28.0'),
+          reason: 'compact 档应使用 delta 覆盖的 display/small');
+
+      // compact 档不应包含 display/large 的 fontSize
+      expect(compact.source, isNot(contains('fontSize: 40.0')),
+          reason: 'compact 档不应使用 base display/large');
+
+      // 其他档位应仍使用 display/large → fontSize: 40.0
+      for (final fragment in withDelta) {
+        if (fragment.nodeId == 'home/compact') continue;
+        expect(fragment.source, contains('fontSize: 40.0'),
+            reason: '${fragment.nodeId} 档应使用 display/large → 40.0');
+      }
+    });
+
+    test('LayoutBuilder 动态断点处理：所有档位使用 LayoutBuilder', () {
+      final result = FideIntent.parse('''version: 1
+page:
+  id: home
+  route: /
+  priority: 1
+  role: landing
+  sections:
+    - id: hero
+      kind: container
+      foldTo: none
+      layout: { dir: column, gap: 16 }
+      children:
+        - id: hero.title
+          kind: leaf
+          widget: ntars.text
+          foldTo: none
+          props: { value: 标题, style: display/large }
+        - id: hero.subtitle
+          kind: leaf
+          widget: ntars.text
+          foldTo: none
+          props: { value: 副标题, style: body/medium }
+        - id: hero.action
+          kind: leaf
+          widget: ntars.button
+          foldTo: none
+          props: { label: 开始 }
+    - id: features
+      kind: container
+      foldTo: none
+      layout: { dir: column, gap: 24 }
+      children:
+        - id: features.card1
+          kind: container
+          foldTo: none
+          layout: { dir: row, gap: 12 }
+          children:
+            - id: features.card1.icon
+              kind: leaf
+              widget: ntars.text
+              foldTo: none
+              props: { value: ★, style: display/medium }
+            - id: features.card1.text
+              kind: leaf
+              widget: ntars.text
+              foldTo: none
+              props: { value: 卡片一, style: body/large }
+        - id: features.card2
+          kind: container
+          foldTo: none
+          layout: { dir: row, gap: 12 }
+          children:
+            - id: features.card2.icon
+              kind: leaf
+              widget: ntars.text
+              foldTo: none
+              props: { value: ★, style: display/medium }
+            - id: features.card2.text
+              kind: leaf
+              widget: ntars.text
+              foldTo: none
+              props: { value: 卡片二, style: body/large }
+''');
+
+      final intent = switch (result) {
+        FideParseSuccess(:final intent) => intent,
+        FideParseError() => throw StateError('意图解析失败'),
+      };
+
+      final codegen = FideCodegen(emitters: fideOfficialEmitters());
+      final base = codegen.generate(intent, FideDelta.empty('home'));
+
+      // 所有档位都使用 LayoutBuilder + ConstrainedBox 动态断点处理
+      for (final fragment in base) {
+        expect(fragment.source, contains('LayoutBuilder'),
+            reason: '${fragment.nodeId} 应使用 LayoutBuilder');
+        expect(fragment.source, contains('ConstrainedBox'),
+            reason: '${fragment.nodeId} 应使用 ConstrainedBox');
+      }
+
+      // 验证 fontSize 值正确对应各档位
+      final compact = base.firstWhere((f) => f.nodeId == 'home/compact');
+      expect(compact.source, contains('fontSize: 40.0'),
+          reason: 'compact 档 hero.title 应使用 display/large → 40.0');
+      expect(compact.source, contains('fontSize: 14.0'),
+          reason: 'compact 档 hero.subtitle 应使用 body/medium → 14.0');
+
+      final expanded = base.firstWhere((f) => f.nodeId == 'home/expanded');
+      expect(expanded.source, contains('fontSize: 32.0'),
+          reason: 'expanded 档 features.card1.icon 应使用 display/medium → 32.0');
+      expect(expanded.source, contains("identifier: 'hero.action'"),
+          reason: 'expanded 档应包含 hero.action 节点');
+      expect(expanded.source, contains('FilledButton'),
+          reason: 'expanded 档 hero.action 应使用 FilledButton');
+    });
+
+    test('FideBreakpoints 正确定义四档断点', () {
+      final breakpoints = FideBreakpoints.all;
+      expect(breakpoints.length, 4);
+
+      final compact = breakpoints[0];
+      expect(compact.id, 'compact');
+      expect(compact.minWidth, 0.0);
+      expect(FideBreakpoints.colsOf(compact.id), 4);
+
+      final medium = breakpoints[1];
+      expect(medium.id, 'medium');
+      expect(medium.minWidth, 600.0);
+      expect(FideBreakpoints.colsOf(medium.id), 8);
+
+      final expanded = breakpoints[2];
+      expect(expanded.id, 'expanded');
+      expect(expanded.minWidth, 840.0);
+      expect(FideBreakpoints.colsOf(expanded.id), 12);
+
+      final large = breakpoints[3];
+      expect(large.id, 'large');
+      expect(large.minWidth, 1200.0);
+      expect(FideBreakpoints.colsOf(large.id), 12);
+
+      // classify() 按容器宽度正确归类
+      expect(FideBreakpoints.classify(0).id, 'compact');
+      expect(FideBreakpoints.classify(599.9).id, 'compact');
+      expect(FideBreakpoints.classify(600).id, 'medium');
+      expect(FideBreakpoints.classify(839.9).id, 'medium');
+      expect(FideBreakpoints.classify(840).id, 'expanded');
+      expect(FideBreakpoints.classify(1199.9).id, 'expanded');
+      expect(FideBreakpoints.classify(1200).id, 'large');
+      expect(FideBreakpoints.classify(9999).id, 'large');
+
+      // colsOf() 正确返回列数
+      expect(FideBreakpoints.colsOf('compact'), 4);
+      expect(FideBreakpoints.colsOf('medium'), 8);
+      expect(FideBreakpoints.colsOf('expanded'), 12);
+      expect(FideBreakpoints.colsOf('large'), 12);
+      expect(FideBreakpoints.colsOf('invalid'), isNull);
+    });
+
+    test('span 继承：未声明档位向更窄档位继承', () {
+      const spanCompactOnly = FideSpan(
+        byBreakpoint: {'compact': 4},
+      );
+
+      // compact 直接命中。
+      expect(spanCompactOnly.spanOf('compact'), 4);
+
+      // medium 未声明 → 继承 compact（更窄）。
+      expect(spanCompactOnly.spanOf('medium'), 4);
+
+      // expanded 未声明 → 继承 compact（更窄）。
+      expect(spanCompactOnly.spanOf('expanded'), 4);
+
+      // large 未声明 → 继承 compact（更窄）。
+      expect(spanCompactOnly.spanOf('large'), 4);
+
+      // 多档位声明：spanMediumExpanded 在 compact 未声明 → 继承 medium。
+      const spanMulti = FideSpan(
+        byBreakpoint: {'compact': 4, 'medium': 8},
+      );
+      expect(spanMulti.spanOf('compact'), 4);
+      expect(spanMulti.spanOf('medium'), 8);
+      expect(spanMulti.spanOf('expanded'), 8); // 继承 medium（更窄）
+      expect(spanMulti.spanOf('large'), 8); // 继承 medium（更窄）
+    });
+
+    test('FideTokens 字号令牌值正确', () {
+      final tokens = FideTokens.all;
+
+      // display 系列
+      expect(tokens['display/large']?.value, 40.0);
+      expect(tokens['display/medium']?.value, 32.0);
+      expect(tokens['display/small']?.value, 28.0);
+
+      // title 系列
+      expect(tokens['title/large']?.value, 20.0);
+      expect(tokens['title/medium']?.value, 17.0);
+      expect(tokens['title/small']?.value, 15.0);
+
+      // body 系列
+      expect(tokens['body/large']?.value, 15.0);
+      expect(tokens['body/medium']?.value, 14.0);
+      expect(tokens['body/small']?.value, 13.0);
+
+      // label 系列
+      expect(tokens['label/medium']?.value, 12.0);
+      expect(tokens['label/small']?.value, 11.0);
+
+      // 验证 lookup()
+      expect(FideTokens.lookup('display/large')?.value, 40.0);
+      expect(FideTokens.lookup('nonexistent'), isNull);
+
+      // 验证 contains()
+      expect(FideTokens.contains('display/large'), isTrue);
+      expect(FideTokens.contains('nonexistent'), isFalse);
+
+      // 验证 namesOf()
+      final fontSizeNames = FideTokens.namesOf(FideTokenKind.fontSize);
+      expect(fontSizeNames, contains('display/large'));
+      expect(fontSizeNames, contains('body/medium'));
+    });
+
+  });
+
 }
