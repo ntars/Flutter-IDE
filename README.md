@@ -366,6 +366,23 @@ Flutter-IDE/
 
 当前实现不存在标为「待完善」的核心链路；后续增强在路线图中单独列出。
 
+### 15.3 静态检查现存 23 条诊断
+
+`dart analyze` 当前输出 **23 条**（2 warning + 21 info），CI 因此为红。逐条如实记下，不修饰：
+
+| 类别 | 条数 | 位置 | 说明 |
+|---|---|---|---|
+| `unused_import` | 2 | `packages/cli/test/cli_golden_test.dart:10`、`packages/ide_core/test/debug_golden_test.dart:2-3` | 测试文件里 import 了 `fide_core` / `fide_design` / `fide_material_sdk` 却未使用。**只有 warning 会让 `dart analyze` 以退出码 2 失败**，info 不会 —— 故红的是这一条，不是那 21 条 |
+| `deprecated_member_use` | 7 | `ide_app` 五个面板与 `app_golden_test` | `package:flutter/material.dart` 自 Flutter 3.47 起标记弃用，官方改为 `package:material_ui/material_ui.dart`。这是上游迁移，不是本项目写错 |
+| `use_key_in_widget_constructors` | 6 | `debugger_panel` / `git_panel` / `lightbulb_panel` / `search_panel` / `terminal_panel` | 公开 Widget 构造函数缺命名 `key` 参数 |
+| `prefer_const_constructors` / `prefer_const_declarations` | 6 | `ide_core/test/core_test.dart`、`debug_golden_test.dart` | 可用 `const` 的构造与变量 |
+| `no_leading_underscores_for_local_identifiers` | 1 | `core_test.dart:1201` | 局部变量 `_goldenIntent` 带下划线前缀 |
+| `dangling_library_doc_comments` | 1 | `tools/sync_version.dart:1` | 库级文档注释后缺 `library` 指令 |
+
+**为什么不改代码**：`deprecated_member_use` 那 7 条要动 `material_ui` 依赖与五个面板的 import，属跨包迁移；其余 16 条是测试文件与 Widget 签名的写法。这 23 条都在 `dart analyze` 的默认严格度下成立，与功能正确性无关 —— 但它们让 CI 长期为红，而**长期红的 CI 等于没有 CI**：真出问题那天没人会去看。
+
+**优先级**：先删 2 处 `unused_import`（一行删除，CI 立刻转绿），再清 6+6+2 条 info，最后单独一轮做 `material_ui` 迁移。修完本节连同 16 章「`dart analyze` 零问题」那句一并删除 —— 那句话在 0.2.0 写下时成立，现在不成立。
+
 ---
 
 ## 十六、更新日志
@@ -384,7 +401,7 @@ Flutter-IDE/
 - 新增：macOS release 构建脚本（`scripts/release_macos.sh`），产出 ZIP + DMG；发布/验收文档与写回自动化测试。
 - 变更：starter_app 直接消费生成产物，模板运行态与生成产物不再分叉。
 - 新增：IDE 工作区（项目文件树、文本多标签、输出/问题面板）、保存/撤销/重做闭环、快捷键与三平台 CI 产物入口。
-- 测试：`dart test packages/ide_core` 50 例、`flutter test packages/ide_app/test` 10 例、`dart analyze` 零问题。
+- 测试：`dart test packages/ide_core` 50 例、`flutter test packages/ide_app/test` 10 例。当时 `dart analyze` 为零问题，该状态已不成立，现存 23 条诊断见 15.3。
 
 ### [0.1.0] - 2026-11-18
 
