@@ -22,7 +22,7 @@ Traditional builders lock the UI in a private format. Flutter-IDE treats source 
 
 **One-line positioning**: a Flutter desktop IDE that binds canvas editing to readable source code — delete it and the project still runs `flutter run`.
 
-**Repository description**: `Fide（Flutter-IDE）：面向 Flutter 开发者的可视化界面工具——画布拖拽控件、属性面板改值，生成项目中标准的 Dart 代码，删掉工具照样能编译。 | Fide: a visual interface tool for Flutter developers — drag widgets on a canvas, edit values in a panel, and get standard Dart source that still compiles without the tool.`
+**Repository description**: `Fide（Flutter-IDE）：面向 Flutter 开发者的可视化界面工具——画布拖拽控件、属性面板改值，生成项目中标准的 Dart 代码，删掉工具照样能编译。 | Fide: a visual editor for Flutter — drag widgets, edit values, get standard Dart source that compiles without the tool.`
 
 **Topics** (20, English only): `ast` `code-generation` `code-first` `cross-platform` `dart` `design-tokens` `desktop-app` `developer-tools` `drag-and-drop` `flutter` `flutter-desktop` `gui-builder` `hot-reload` `ide` `layout-engine` `responsive-design` `source-first` `visual-editor` `visual-programming` `widget-editor`
 
