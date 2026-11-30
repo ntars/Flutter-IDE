@@ -357,6 +357,23 @@ Benchmarks are on the roadmap; before then any performance number would be specu
 
 No core link is marked "pending"; future enhancements are listed in the roadmap only.
 
+### 15.3 23 static-analysis diagnostics outstanding
+
+`dart analyze` currently reports **23** (2 warnings + 21 info) and CI is red because of it. Listed plainly, without softening:
+
+| Category | Count | Location | Note |
+|---|---|---|---|
+| `unused_import` | 2 | `packages/cli/test/cli_golden_test.dart:10`, `packages/ide_core/test/debug_golden_test.dart:2-3` | Test files import `fide_core` / `fide_design` / `fide_material_sdk` without using them. **Only warnings make `dart analyze` exit 2**; info-level diagnostics do not — so this is what turns CI red, not the other 21 |
+| `deprecated_member_use` | 7 | Five `ide_app` panels and `app_golden_test` | `package:flutter/material.dart` has been deprecated since Flutter 3.47 in favour of `package:material_ui/material_ui.dart`. An upstream migration, not a mistake in this project |
+| `use_key_in_widget_constructors` | 6 | `debugger_panel` / `git_panel` / `lightbulb_panel` / `search_panel` / `terminal_panel` | Public widget constructors lack a named `key` parameter |
+| `prefer_const_constructors` / `prefer_const_declarations` | 6 | `ide_core/test/core_test.dart`, `debug_golden_test.dart` | Constructors and variables that could be `const` |
+| `no_leading_underscores_for_local_identifiers` | 1 | `core_test.dart:1201` | Local `_goldenIntent` carries an underscore prefix |
+| `dangling_library_doc_comments` | 1 | `tools/sync_version.dart:1` | Library doc comment without a following `library` directive |
+
+**Why the code has not been changed**: the seven `deprecated_member_use` entries need a dependency change and an import rewrite across five panels — a cross-package migration. The other sixteen are test-file and widget-signature style. All 23 are real under the default `dart analyze` strictness and none affect functional correctness, but they keep CI permanently red, and **a permanently red CI is the same as no CI**: on the day something actually breaks, nobody looks.
+
+**Order of work**: delete the two `unused_import` lines first (one line each, CI goes green immediately), then clear the 6 + 6 + 2 info entries, then do the `material_ui` migration as its own round. When that is done, drop this section and the "`dart analyze` clean" line in chapter 16 together — that line was true when 0.2.0 was written; it is not true now.
+
 ---
 
 ## 16. Changelog
@@ -374,7 +391,7 @@ Follows Keep a Changelog and semantic versioning.
 - Added: macOS release script (`scripts/release_macos.sh`) producing ZIP + DMG; release/acceptance docs and write-back tests.
 - Added: IDE workspace (project file tree, text tabs, output/problems panels), save/undo/redo loop, keyboard shortcuts, and cross-platform CI artifact entries.
 - Changed: starter_app consumes the generated file directly, so runtime and generated output cannot drift.
-- Tests: `dart test packages/ide_core` 50 cases, `flutter test packages/ide_app/test` 10 cases, `dart analyze` clean.
+- Tests: `dart test packages/ide_core` 50 cases, `flutter test packages/ide_app/test` 10 cases. `dart analyze` was clean at the time; that no longer holds — see 15.3 for the 23 diagnostics now present.
 
 ### [0.1.0] - 2026-11-18
 
