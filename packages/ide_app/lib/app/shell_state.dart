@@ -1,6 +1,8 @@
 /// 应用外壳状态：界面选择 + 磁盘投影 + 显式保存/生成动作。
 library;
 
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide_core/fide_core.dart';
@@ -49,6 +51,22 @@ final class FidePageSnapshot {
   }
 }
 
+/// 控制台一行。
+///
+/// **stderr 必须与 stdout 分开存**，不能拼成一个字符串再靠前缀猜：
+/// 面板要给错误行上 `status/danger` 色、还要让错误行可点击跳转（§6.12）。
+final class FideConsoleLine {
+  const FideConsoleLine(this.text, {this.isError = false});
+
+  final String text;
+
+  /// 来自 stderr（或进程非零退出）。着色与跳转都只看这一个标志。
+  final bool isError;
+
+  @override
+  String toString() => text;
+}
+
 /// 应用外壳状态。
 final class FideShellState extends ChangeNotifier {
   FideShellState({String? projectRoot}) {
@@ -74,6 +92,10 @@ final class FideShellState extends ChangeNotifier {
   final List<FideTextTab> _textTabs = [];
   int _activeTextTab = -1;
   final List<String> _outputLines = [];
+  final List<FideConsoleLine> _console = [];
+  Process? _runProcess;
+  int? _runProcessId;
+  int? _pendingJumpLine;
 
   bool get outlineVisible => _outlineVisible;
   String? get selectedNodeId => _selectedNodeId;
@@ -87,6 +109,25 @@ final class FideShellState extends ChangeNotifier {
   List<FideTextTab> get textTabs => List.unmodifiable(_textTabs);
   int get activeTextTab => _activeTextTab;
   String get consoleOutput => _outputLines.join('\n');
+
+  /// 控制台全部行（带 stderr 标记），上限 2000 行。
+  List<FideConsoleLine> get consoleLines => List.unmodifiable(_console);
+
+  /// 是否已启动运行实例。
+  bool get appRunning => _runProcess != null;
+
+  /// 运行实例的 PID；未运行时为 `null`。
+  int? get runProcessId => _runProcessId;
+
+  /// 待定位的行号。编辑器消费后调用 [consumeJumpLine] 清空，
+  /// 避免每次重建都把光标拽回同一行。
+  int? get pendingJumpLine => _pendingJumpLine;
+
+  int? consumeJumpLine() {
+    final line = _pendingJumpLine;
+    _pendingJumpLine = null;
+    return line;
+  }
   List<String> get projectFiles => _listProjectFiles();
 
   /// 当前页面是否有尚未保存到 delta 文件的覆盖改动。
@@ -261,6 +302,179 @@ final class FideShellState extends ChangeNotifier {
   /// 是否已连接运行中目标的 VM Service。
   bool get vmConnected => _vmConnected;
   String get vmUri => _vmUri;
+
+  /// 启动运行实例（`flutter run -d <device>`），stdout/stderr 分流进控制台。
+  ///
+  /// 这是调试五项里的第 1 项。**不另造输出通道**：`flutter run` 的每一行
+  /// 原样进来，出错时用户看到的是真实报错，不是「启动失败」四个字。
+  Future<void> runApp({String device = 'macos'}) async {
+    if (_runProcess != null) {
+      _status = '已有运行中的实例（PID ${_runProcessId ?? '?'}）';
+      notifyListeners();
+      return;
+    }
+    final root = _projectRoot;
+    if (root == null) {
+      // 点了没反应是最糟的反馈：状态栏要给理由，控制台也要留一行。
+      _status = '未打开项目，不能运行';
+      _appendConsole('未打开项目，不能运行', isError: true);
+      return;
+    }
+    final executable = Platform.environment['FIDE_FLUTTER_BIN'] ?? 'flutter';
+    _appendConsole('\$ $executable run -d $device    # $root');
+    try {
+      final process = await Process.start(
+        executable,
+        ['run', '-d', device],
+        workingDirectory: root,
+      );
+      _runProcess = process;
+      _runProcessId = process.pid;
+      _status = '已启动（PID ${process.pid}）';
+      notifyListeners();
+
+      process.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .listen((line) {
+            _appendConsole(line);
+            _attachVmFromConsole(line);
+          });
+      process.stderr
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .listen((line) => _appendConsole(line, isError: true));
+
+      unawaited(
+        process.exitCode.then((code) {
+          if (!identical(_runProcess, process)) return;
+          _runProcess = null;
+          _runProcessId = null;
+          _appendConsole('进程已退出（退出码 $code）', isError: code != 0);
+          _status = '进程已退出（$code）';
+          _dirty = _dirty;
+          _vmConnected = false;
+          notifyListeners();
+        }),
+      );
+    } on ProcessException catch (e) {
+      _appendConsole('启动失败：${e.message}', isError: true);
+      _status = '启动失败：${e.message}';
+      notifyListeners();
+    }
+  }
+
+  /// 停止运行实例：先 SIGTERM，5 秒不退再 SIGKILL。
+  ///
+  /// 只 SIGKILL 会留下半死的 dart 编译进程；只 SIGTERM 又可能卡在
+  /// 「等着热重载」的状态里不退。两个都给，才是能停下来的停止。
+  Future<void> stopApp() async {
+    final process = _runProcess;
+    if (process == null) {
+      _status = '没有运行中的实例';
+      _appendConsole('没有运行中的实例', isError: true);
+      return;
+    }
+    _runProcess = null;
+    _runProcessId = null;
+    _appendConsole('停止：向 PID ${process.pid} 发送 SIGTERM');
+    process.kill(ProcessSignal.sigterm);
+    // 3 秒是手册 §6.12.1 第 2 条写死的门限：SIGTERM 之后 3 秒不退出就
+    // SIGKILL。放宽到 5 秒会让「停止」在用户眼里像卡住。
+    final code = await process.exitCode.timeout(
+      const Duration(seconds: 3),
+      onTimeout: () {
+        _appendConsole('3 秒未退出，发送 SIGKILL', isError: true);
+        process.kill(ProcessSignal.sigkill);
+        return -1;
+      },
+    );
+    _appendConsole('已停止（退出码 $code）');
+    _status = '已停止';
+    notifyListeners();
+  }
+
+  /// 从 `flutter run` 的输出里认出 VM Service 地址并自动连上。
+  ///
+  /// 输出形如：`The Dart VM Service is listening on http://127.0.0.1:54321/abc=/`。
+  /// 手工复制这段地址是本项目最没必要的活。
+  void _attachVmFromConsole(String line) {
+    if (_vmConnected) return;
+    final match = _vmUriPattern.firstMatch(line);
+    if (match == null) return;
+    final wsUri = '${match.group(1)}/ws';
+    unawaited(connectVm(wsUri));
+  }
+
+  static final RegExp _vmUriPattern = RegExp(
+    r'(http://(?:127\.0\.0\.1|localhost):\d+/[^\s]*?=/)',
+  );
+
+  /// 打开控制台某一行指向的源码并定位到行（调试五项第 5 条）。
+  ///
+  /// 返回是否真的跳了：解析不出位置、或位置在项目外，都返回 false，
+  /// 由面板决定要不要把这一行做成可点的（**不能点得动却什么也不发生**）。
+  bool jumpToConsoleLine(FideConsoleLine line) {
+    final root = _projectRoot;
+    if (root == null) return false;
+    final location = FideErrorLocation.parse(
+      line.text,
+      packages: _packageMap(),
+    );
+    if (location == null) return false;
+
+    var path = location.path;
+    if (p.isAbsolute(path)) {
+      final relative = p.relative(path, from: root);
+      if (relative.startsWith('..')) {
+        _status = '位置不在当前项目内：$path';
+        notifyListeners();
+        return false;
+      }
+      path = relative;
+    }
+    openTextFile(path);
+    _pendingJumpLine = location.line;
+    _status = '跳到 $path:${location.line}:${location.column}';
+    notifyListeners();
+    return true;
+  }
+
+  /// 项目的包名映射（跳转 `package:` 形态的位置需要它）。
+  FidePackageMap? _packageMap() {
+    final root = _projectRoot;
+    if (root == null) return null;
+    final dir = p.join(root, '.dart_tool');
+    final file = File(p.join(dir, 'package_config.json'));
+    if (!file.existsSync()) return null;
+    try {
+      return FidePackageMap.parse(
+        file.readAsStringSync(),
+        configDirectory: dir,
+      );
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  /// 清空控制台。
+  void clearConsole() {
+    _console.clear();
+    _outputLines.clear();
+    notifyListeners();
+  }
+
+  void _appendConsole(String line, {bool isError = false}) {
+    _console.add(FideConsoleLine(line, isError: isError));
+    _outputLines.add(line);
+    if (_console.length > 2000) {
+      _console.removeRange(0, _console.length - 2000);
+    }
+    if (_outputLines.length > 2000) {
+      _outputLines.removeRange(0, _outputLines.length - 2000);
+    }
+    notifyListeners();
+  }
 
   /// 连接 VM Service 并订阅 Inspector 选中事件。
   ///
@@ -567,42 +781,40 @@ final class FideShellState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 冲突仲裁：保留选中节点的微调。当前实现是显式记下决定，
-  /// 值本身已经在 delta 里；重新保存即固化这次选择。
+  /// 冲突仲裁：保留选中处的微调。
+  ///
+  /// 值本身已经在 delta 里，所以这里只记一个决定；真正的固化发生在保存时。
+  /// 提示里带上档位：同一个属性在不同断点可能各有各的取舍，只说属性名
+  /// 会让人以为「一个决定管了四档」。
   void acceptMine(FideResolvedValue conflict) {
-    final parts = conflict.path.split('.');
-    if (parts.length < 2 || parts.first != 'props') return;
-    _status = '保留 ${parts[1]} 的微调（${conflict.delta}）';
+    _status =
+        '保留 ${conflict.nodeId} 在 ${conflict.breakpoint} 的 ${conflict.path}'
+        '（${conflict.delta}）';
     notifyListeners();
   }
 
   /// 冲突仲裁：回收到基线，删除对应覆盖。
+  ///
+  /// 删除键是「节点 / 档位 / 属性路径」三元组，不是「路径 + 值」：
+  /// 后者会在两个节点同名属性、或同属性两个档位上删错地方（手册 §6.8）。
   void discardMine(FideResolvedValue conflict) {
     final page = _page;
-    if (page == null || conflict.delta == null) return;
-    final parts = conflict.path.split('.');
-    if (parts.length < 2 || parts.first != 'props') return;
-    // 找覆盖该路径的档位：resolvedValue 不携带档位，从 delta 里反查。
-    var removed = false;
-    final overrides = <String, FideOverride>{};
-    for (final entry in page.delta.overrides.entries) {
-      final o = entry.value;
-      if (o.path == conflict.path && o.value == conflict.delta) {
-        removed = true;
-      } else {
-        overrides[entry.key] = o;
-      }
+    if (page == null) return;
+    final next = page.delta.withoutOverride(
+      nodeId: conflict.nodeId,
+      breakpoint: conflict.breakpoint,
+      path: conflict.path,
+    );
+    if (identical(next, page.delta)) {
+      _status = '这处覆盖已不存在（${conflict.path}）';
+      notifyListeners();
+      return;
     }
-    if (!removed) return;
-    _replacePage(page.copyWith(
-      delta: FideDelta(
-        version: page.delta.version,
-        page: page.delta.page,
-        overrides: Map.unmodifiable(overrides),
-      ),
-    ));
+    _replacePage(page.copyWith(delta: next));
     _dirty = true;
-    _status = '已回收 ${parts[1]} 的覆盖，回到基线（未保存）';
+    _status =
+        '已回收 ${conflict.nodeId} 在 ${conflict.breakpoint} 的 ${conflict.path}，'
+        '回到基线（未保存）';
     _recompute(_page!);
     notifyListeners();
   }
@@ -691,22 +903,14 @@ final class FideShellState extends ChangeNotifier {
     );
     _blocks = blocks;
     final diagnostics = FideValidator.standard(blocks: blocks).validate(page.intent.page);
-    final values = <FideResolvedValue>[];
-    if (!diagnostics.any((d) => d.severity.blocks)) {
-      for (final breakpoint in FideBreakpoints.all) {
-        for (final node in page.intent.page.walk()) {
-          for (final entry in node.props.entries) {
-            values.add(FideCodegen.resolve(
-              nodeId: node.id,
-              breakpoint: breakpoint.id,
-              path: 'props.${entry.key}',
-              base: entry.value,
-              delta: page.delta,
-            ));
-          }
-        }
-      }
-    }
+    // 读数一律由内核派生（R-FID-03 / R-FID-12）：外壳不遍历意图树，
+    // 否则面板与 CLI 会各算一套，同步率迟早对不上。
+    final values = diagnostics.any((d) => d.severity.blocks)
+        ? const <FideResolvedValue>[]
+        : FideCodegen.resolveDocument(
+            page: page.intent.page,
+            delta: page.delta,
+          );
     _page = page.copyWith(
       diagnostics: diagnostics,
       conflicts: values.where((v) => v.hasConflict).toList(),
@@ -840,20 +1044,10 @@ final class FideShellState extends ChangeNotifier {
     final List<FideResolvedValue> conflicts;
     final FideMetrics metrics;
     if (blocking.isEmpty) {
-      final values = <FideResolvedValue>[];
-      for (final breakpoint in FideBreakpoints.all) {
-        for (final node in intent.page.walk()) {
-          for (final entry in node.props.entries) {
-            values.add(FideCodegen.resolve(
-              nodeId: node.id,
-              breakpoint: breakpoint.id,
-              path: 'props.${entry.key}',
-              base: entry.value,
-              delta: delta,
-            ));
-          }
-        }
-      }
+      final values = FideCodegen.resolveDocument(
+        page: intent.page,
+        delta: delta,
+      );
       conflicts = values.where((v) => v.hasConflict).toList();
       metrics = FideMetrics.fromValues(values);
       // 生成一次用于自检：UI 不展示产物，但保证五个面板与 build 走同一条链。

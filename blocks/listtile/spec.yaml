@@ -1,0 +1,45 @@
+# 列表项物料。
+#
+# 一个 ListTile 有四个具名插槽（leading / title / subtitle / trailing），
+# 而 v1.0 的意图树只有**一个扁平 children 列表**，没有命名插槽。硬把它做成
+# 容器，就只能把第一个孩子猜成 leading、第二个猜成 title——猜错时产物看着
+# 正常、结构全错，属于最难查的一类 bug。
+#
+# 所以这里做成叶子：四个位置用属性表达（图标名 + 三段文本）。要放自定义
+# 组件时，用 `Card` / `Padding` 自己拼，而不是塞进 ListTile 的插槽。
+id: ntars.listtile
+version: 1.0.0
+widget: ListTile
+slots: []
+props:
+  # 主标题。
+  title:
+    type: string
+    required: true
+    group: content
+  # 副标题。留空则不生成 subtitle。
+  subtitle:
+    type: string
+    group: content
+  # 左侧图标。取值同 `ntars.icon` 的白名单。
+  leadingIcon:
+    type: enum
+    values: [home, settings, search, person, favorite, add, close, check, arrow_back, arrow_forward, more_horiz, menu, notifications, delete, edit, info]
+    group: content
+  # 右侧短文本。留空则不生成 trailing。
+  trailingText:
+    type: string
+    group: content
+  # 是否可点。关闭后文字变灰且不响应点击。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 200
+
+a11y:
+  role: listitem
+  identifierStrategy: auto

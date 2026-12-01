@@ -219,17 +219,23 @@ class _EditablePropRowState extends State<_EditablePropRow> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: '${widget.effective ?? ''}');
+    _controller = TextEditingController(text: _display(widget.effective));
   }
 
   @override
   void didUpdateWidget(covariant _EditablePropRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final text = '${widget.effective ?? ''}';
+    final text = _display(widget.effective);
     if (widget.effective != oldWidget.effective && _controller.text != text) {
       _controller.text = text;
     }
   }
+
+  /// 列表在输入框里显示成 `a, b`：Dart 的 `toString` 会带方括号，
+  /// 用户改一个字就得多删两个符号。
+  static String _display(Object? value) => value is List
+      ? value.map((e) => '$e').join(', ')
+      : '${value ?? ''}';
 
   @override
   void dispose() {
@@ -237,16 +243,13 @@ class _EditablePropRowState extends State<_EditablePropRow> {
     super.dispose();
   }
 
-  void _commit(String raw) {
-    final type = widget.spec?.type ?? FidePropType.string;
-    final Object? value = switch (type) {
-      FidePropType.int => int.tryParse(raw.trim()) ?? widget.baseValue,
-      FidePropType.double => double.tryParse(raw.trim()) ?? widget.baseValue,
-      FidePropType.bool => raw.trim().toLowerCase() == 'true',
-      _ => raw,
-    };
-    widget.onChanged(value);
-  }
+  void _commit(String raw) => widget.onChanged(
+        commitPropText(
+          type: widget.spec?.type,
+          baseValue: widget.baseValue,
+          raw: raw,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -257,7 +260,7 @@ class _EditablePropRowState extends State<_EditablePropRow> {
       FidePropType.tokenRef => widget.tokenValues,
       _ => const <String>[],
     };
-    final value = '${widget.effective ?? ''}';
+    final value = _display(widget.effective);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,0 +1,24 @@
+# 标签栏物料。
+#
+# `TabBar` 需要一个 `TabController`，静态产物里不生成它——调用方要用
+# `DefaultTabController` 包住（`TabBarView` 同理）。这是有意留的边界：
+# 生成一个自己 new 的 controller 会与页面里真实的 controller 抢状态。
+id: ntars.tab_bar
+version: 1.0.0
+widget: TabBar
+slots: []
+props:
+  # 每个标签的文字。
+  tabs:
+    type: list
+    items: string
+    required: true
+    group: content
+
+responsive:
+  ownsLayout: false
+  minWidth: 240
+
+a11y:
+  role: tab
+  identifierStrategy: auto

@@ -1,0 +1,34 @@
+# 容器物料。
+#
+# 与 padding 的分工：padding 只加留白，什么都不改；container 还能给尺寸。
+# 两者都产出「包一层」，但意图树里语义不同——一个说「这里要多留点空」，
+# 一个说「这里是一块有边界的区域」。
+#
+# 不提供 color / decoration：颜色必须走令牌，而令牌到 `Color(0xAARRGGBB)`
+# 的转换要改生成器的颜色通道。P1 先只做留白与尺寸，颜色属性随 §6.3 的
+# `token-ref` 颜色通道一起补，不在这里造半个口子。
+id: ntars.container
+version: 1.0.0
+widget: Container
+slots: [child]
+props:
+  # 四边留白。走间距令牌。
+  padding:
+    type: token-ref
+    group: appearance
+  # 固定宽。走间距令牌；不给就是不约束宽度。
+  width:
+    type: token-ref
+    group: appearance
+  # 固定高。
+  height:
+    type: token-ref
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 1
+
+a11y:
+  role: group
+  identifierStrategy: auto

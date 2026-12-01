@@ -9,9 +9,11 @@ import 'ui.dart';
 
 import '../canvas/canvas_panel.dart';
 import '../conflict_panel/conflict_panel.dart';
+import '../debugger_panel/debugger_panel.dart';
 import '../metrics_panel/metrics_panel.dart';
 import '../outline_panel/outline_panel.dart';
 import '../props_panel/props_panel.dart';
+import '../terminal_panel/terminal_panel.dart';
 import '../workspace/workspace_panel.dart';
 import 'shell_state.dart';
 import 'tokens.dart';
@@ -19,7 +21,7 @@ import 'version.dart';
 
 /// 右侧竖排的三个面板用切换而不是并列：1400 宽下再塞三栏，
 /// 每栏都窄到放不下一行「属性名 + 值」。
-enum _RightTab { props, conflict, metrics }
+enum _RightTab { props, conflict, metrics, debug }
 
 /// 应用外壳。
 class FideShell extends StatefulWidget {
@@ -100,6 +102,8 @@ class _FideShellState extends State<FideShell> {
                 onDiscardMine: s.discardMine,
               ),
               _RightTab.metrics => MetricsPanel(page: s.page),
+              // 调试：五项里的运行 / 停止 / 热重载 + 控制台（§6.12）。
+              _RightTab.debug => DebuggerPanel(state: s),
             },
           ),
           if (_problemsVisible)
@@ -240,7 +244,44 @@ class _FideShellState extends State<FideShell> {
                   ],
                 ),
               ),
-              OutputPanel(text: s.consoleOutput),
+              // 底部常驻控制台（§6.12 第 4、5 项）。与调试面板共用
+              // ConsoleView，不各写一份渲染——两份必然漂移。
+              SizedBox(
+                height: 140,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      height: 28,
+                      padding: const EdgeInsets.symmetric(horizontal: FideGap.x3),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: FideColors.lineSoft),
+                          bottom: BorderSide(color: FideColors.lineSoft),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Text('控制台', style: fideText(11, weight: 500)),
+                          const SizedBox(width: FideGap.x2),
+                          if (s.appRunning)
+                            Text(
+                              'PID ${s.runProcessId ?? '?'}',
+                              style: fideText(10, color: FideColors.inkTertiary),
+                            ),
+                          const Spacer(),
+                          if (s.appRunning)
+                            TextButton(
+                              onPressed: s.stopApp,
+                              child: const Text('停止', style: TextStyle(fontSize: 11)),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Expanded(child: ConsoleView(lines: s.consoleLines, onJump: s.jumpToConsoleLine)),
+                  ],
+                ),
+              ),
             ],
           );
         },
@@ -387,6 +428,7 @@ class _RightTabBar extends StatelessWidget {
                         _RightTab.props => '属性',
                         _RightTab.conflict => '冲突',
                         _RightTab.metrics => '同步率',
+                        _RightTab.debug => '调试',
                       },
                       style: fideText(
                         12,

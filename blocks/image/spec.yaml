@@ -1,0 +1,45 @@
+# 图片物料。
+#
+# 手册 §6.11.1 的代价 3：资源路径不能由画布决定，v1.0 走**字面路径**，
+# 由校验器检查文件是否存在。这里只负责生成 `Image.asset(…)`；
+# 「文件在不在」是 `FideValidator` 之外的独立诊断
+# （`packages/ide_core/lib/src/validator/asset_check.dart`），因为内核不碰文件系统。
+#
+# 为什么用 `Image.asset` 而不是 `Image.network`：前者路径相对项目、可被校验；
+# 后者联网，画布与 CI 都不可能验证它是否存在，等于把错误推迟到用户机器上。
+id: ntars.image
+version: 1.0.0
+widget: Image
+slots: []
+props:
+  # 相对项目根的路径，例如 `assets/images/hero.png`。
+  path:
+    type: string
+    required: true
+    group: content
+  # 填充方式。
+  fit:
+    type: enum
+    default: cover
+    values: [cover, contain, fill, fitWidth, fitHeight, none]
+    group: appearance
+  # 宽。走间距令牌。
+  width:
+    type: token-ref
+    group: appearance
+  # 高。走间距令牌。
+  height:
+    type: token-ref
+    group: appearance
+  # 无障碍描述。装饰性图片留空。
+  semanticLabel:
+    type: string
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 40
+
+a11y:
+  role: image
+  identifierStrategy: auto

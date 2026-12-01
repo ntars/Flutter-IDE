@@ -1,0 +1,29 @@
+# 下拉菜单物料（Material 3）。
+#
+# 与 `DropdownButton` 是两个不同的实现：这里是 `dropdownMenuEntries` +
+# `onSelected`，产物形状完全不同，所以是两个物料而不是一个开关。
+id: ntars.dropdown_menu
+version: 1.0.0
+widget: DropdownMenu
+slots: []
+props:
+  # 候选项文字。value 必须落在其中，生成器会校验。
+  items:
+    type: list
+    items: string
+    required: true
+    group: content
+  # 初始选中项。留空则无选中。
+  initialSelection:
+    type: string
+  # 菜单宽度。走间距令牌。
+  width:
+    type: token-ref
+
+responsive:
+  ownsLayout: false
+  minWidth: 160
+
+a11y:
+  role: select
+  identifierStrategy: auto

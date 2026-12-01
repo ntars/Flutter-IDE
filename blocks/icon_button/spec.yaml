@@ -1,0 +1,36 @@
+# 图标按钮物料。
+#
+# 只有图标没有文字，所以 `tooltip` 不是装饰而是**唯一的语义来源**：读屏与
+# 长按提示都靠它。这里不给默认值，强迫使用者想一下这个图标到底代表什么。
+id: ntars.icon_button
+version: 1.0.0
+widget: IconButton
+slots: []
+props:
+  # 图标名。取值同 `ntars.icon` 的白名单。
+  icon:
+    type: enum
+    required: true
+    values: [home, settings, search, person, favorite, add, close, check, arrow_back, arrow_forward, more_horiz, menu, notifications, delete, edit, info]
+    group: content
+  # 悬停/长按提示。图标按钮的语义全靠它。
+  tooltip:
+    type: string
+    group: content
+  # 图标尺寸。走字号令牌。
+  size:
+    type: token-ref
+    group: appearance
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 40
+
+a11y:
+  role: button
+  identifierStrategy: auto

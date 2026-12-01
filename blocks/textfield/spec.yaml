@@ -1,0 +1,44 @@
+# 单行文本输入物料。
+#
+# 边界：物料协议只表达**值**，不表达**回调**。所以这里只生成输入框的外观与
+# 初始状态，**不生成 `controller`**——用户输入的文字要在手写代码里读。
+# 这一点写在这里而不是文档里：看到 `TextField` 就以为输入值能存进意图树，
+# 是最容易发生的误解。
+#
+# 同理不生成 `onChanged`：生成一个空闭包会让人以为改动已被记录。
+id: ntars.textfield
+version: 1.0.0
+widget: TextField
+slots: []
+props:
+  # 占位提示。留空则不生成 decoration。
+  hint:
+    type: string
+  # 浮动标签。
+  label:
+    type: string
+  # 是否隐藏输入内容（密码框）。
+  obscure:
+    type: bool
+    default: false
+    group: behavior
+  # 最大行数。1 表示单行。
+  maxLines:
+    type: int
+    min: 1
+    max: 10
+    default: 1
+    group: appearance
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 160
+
+a11y:
+  role: textField
+  identifierStrategy: auto

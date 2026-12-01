@@ -1,0 +1,30 @@
+# 顶栏物料。
+#
+# `AppBar` 是 `PreferredSizeWidget`，放进 `Scaffold.appBar` 才是常规用法；
+# 物料只负责生成它本身，放在页面哪个槽位由使用者决定。
+#
+# 返回箭头用 `leading: IconButton(...)` 生成：`automaticallyImplyLeading` 依赖
+# 路由栈，画布上没有栈，静态写一个更可预期。
+id: ntars.app_bar
+version: 1.0.0
+widget: AppBar
+slots: []
+props:
+  # 标题。
+  title:
+    type: string
+    required: true
+    group: content
+  # 是否显示返回箭头。
+  showBack:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 320
+
+a11y:
+  role: header
+  identifierStrategy: auto

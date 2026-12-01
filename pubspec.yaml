@@ -18,3 +18,7 @@ workspace:
   - templates/starter_app
 dev_dependencies:
   coverage: ^1.16.2
+  # 验收台账（tool/acceptance.dart）用官方实现算哈希：自造 SHA-256 是
+  # 最容易「看起来对、实际对不上」的一类代码，不值得为省一个依赖去写。
+  crypto: ^3.0.8
+  path: ^1.9.1

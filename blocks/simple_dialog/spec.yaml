@@ -1,0 +1,26 @@
+# 简单选项对话框物料。
+#
+# 每个选项生成一个 `SimpleDialogOption`，点击闭包为空（回调边界同上）。
+# 选项文字用 `list` 型属性表达——这正是第 1 步先补 `list` 的用处之一。
+id: ntars.simple_dialog
+version: 1.0.0
+widget: SimpleDialog
+slots: []
+props:
+  # 标题。
+  title:
+    type: string
+  # 选项文字，按顺序生成。
+  options:
+    type: list
+    items: string
+    required: true
+    group: content
+
+responsive:
+  ownsLayout: false
+  minWidth: 240
+
+a11y:
+  role: dialog
+  identifierStrategy: auto

@@ -1,0 +1,37 @@
+# 环形进度物料。
+#
+# 两态：确定态给 `value`（0..1），不确定态不写 `value`（Flutter 用 null 表示
+# 无限旋转）。用 `indeterminate` 布尔而不是「value 留空」，是因为「留空」与
+# 「填了 0」在产物里长得太像，而 0 是有意义的（进度为零）。
+id: ntars.circular_progress_indicator
+version: 1.0.0
+widget: CircularProgressIndicator
+slots: []
+props:
+  # 是否是不确定态（无限旋转）。
+  indeterminate:
+    type: bool
+    default: true
+    group: behavior
+  # 确定态进度，0..1。不确定态时忽略。
+  value:
+    type: double
+    min: 0
+    max: 1
+    default: 0.5
+    group: content
+  # 线宽。
+  strokeWidth:
+    type: double
+    min: 1
+    max: 12
+    default: 4
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 24
+
+a11y:
+  role: progressbar
+  identifierStrategy: auto

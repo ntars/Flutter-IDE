@@ -396,6 +396,240 @@ void main() {
     });
   });
 
+  // T-M3-04：同步率的三态必须全部可达，否则面板上的 orphan 恒 0，
+  // 「有人绕过系统」这件事会被计数吞掉（手册 §6.7）。
+  group('同步率三态与回收（T-M3-04）', () {
+    FideNode title({
+      Map<String, Object?> props = const {
+        'style': 'display/medium',
+        'maxLines': 2,
+      },
+    }) => FideNode(
+      id: 'hero.title',
+      kind: FideNodeKind.leaf,
+      widget: 'ntars.text',
+      props: props,
+      foldTo: FideFoldTo.none,
+    );
+
+    FideNode heroBox({
+      FideLayoutDir dir = FideLayoutDir.row,
+      double gap = 16,
+      List<FideNode> children = const [],
+    }) => FideNode(
+      id: 'hero',
+      kind: FideNodeKind.container,
+      layout: FideLayout(dir: dir, gap: gap),
+      foldTo: FideFoldTo.none,
+      priority: 1,
+      children: children,
+    );
+
+    test('读数带节点与档位：冲突仲裁靠它精确定位（§6.8）', () {
+      final resolved = FideCodegen.resolve(
+        nodeId: 'hero.title',
+        breakpoint: 'compact',
+        path: 'props.style',
+        base: 'display/medium',
+        delta: FideDelta.empty('test'),
+      );
+      expect(resolved.nodeId, 'hero.title');
+      expect(resolved.breakpoint, 'compact');
+    });
+
+    test('三态判定：auto / patch / orphan 全部可达（判据 8）', () {
+      const delta = FideDelta(
+        version: 1,
+        page: 'test',
+        overrides: {
+          'hero.title/compact/props.style': FideOverride(
+            nodeId: 'hero.title',
+            breakpoint: 'compact',
+            path: 'props.style',
+            value: 'display/small',
+          ),
+        },
+      );
+
+      final auto = FideCodegen.resolve(
+        nodeId: 'hero.title',
+        breakpoint: 'expanded',
+        path: 'props.style',
+        base: 'display/medium',
+        delta: delta,
+      );
+      final patch = FideCodegen.resolve(
+        nodeId: 'hero.title',
+        breakpoint: 'compact',
+        path: 'props.style',
+        base: 'display/medium',
+        delta: delta,
+      );
+      final orphan = FideCodegen.resolve(
+        nodeId: 'hero.title',
+        breakpoint: 'compact',
+        path: 'props.style',
+        base: null,
+        delta: delta,
+      );
+
+      expect(auto.origin, FideValueOrigin.auto);
+      expect(patch.origin, FideValueOrigin.patch);
+      expect(orphan.origin, FideValueOrigin.orphan);
+      expect(orphan.isOrphan, isTrue);
+      expect(
+        orphan.hasConflict,
+        isFalse,
+        reason: '无主覆盖不是冲突：没有可对比的新基线，只有残留',
+      );
+    });
+
+    test('删掉一个 base 节点后 orphan 计数大于 0', () {
+      final page = _page([title()]);
+      const delta = FideDelta(
+        version: 1,
+        page: 'test',
+        overrides: {
+          'hero.deleted/compact/props.style': FideOverride(
+            nodeId: 'hero.deleted',
+            breakpoint: 'compact',
+            path: 'props.style',
+            value: 'display/small',
+          ),
+        },
+      );
+
+      final values = FideCodegen.resolveDocument(page: page, delta: delta);
+      final metrics = FideMetrics.fromValues(values);
+
+      expect(values.where((v) => v.isOrphan).length, 1);
+      expect(metrics.orphanCount, 1);
+      expect(metrics.ratioOf(FideValueOrigin.orphan), greaterThan(0));
+      expect(
+        metrics.alerts.map((a) => a.kind),
+        contains(FideValueOrigin.orphan),
+        reason: '无主覆盖超过 10% 要报警：2 个属性 + 1 条无主 ≈ 33%',
+      );
+    });
+
+    test('节点还在但属性被删：那条覆盖同样是无主的', () {
+      final page = _page([
+        title(props: const {'style': 'display/medium'}),
+      ]);
+      const delta = FideDelta(
+        version: 1,
+        page: 'test',
+        overrides: {
+          'hero.title/compact/props.maxLines': FideOverride(
+            nodeId: 'hero.title',
+            breakpoint: 'compact',
+            path: 'props.maxLines',
+            value: 3,
+          ),
+        },
+      );
+
+      final orphans = FideCodegen
+          .resolveDocument(page: page, delta: delta)
+          .where((v) => v.isOrphan)
+          .toList();
+
+      expect(orphans.length, 1);
+      expect(orphans.single.path, 'props.maxLines');
+      expect(orphans.single.delta, 3);
+    });
+
+    test('布局覆设计入读数：只改 gap 也会让 patch 比例上升', () {
+      final page = _page([heroBox(children: [title()])]);
+      const delta = FideDelta(
+        version: 1,
+        page: 'test',
+        overrides: {
+          'hero/expanded/layout.gap': FideOverride(
+            nodeId: 'hero',
+            breakpoint: 'expanded',
+            path: 'layout.gap',
+            value: 8.0,
+          ),
+        },
+      );
+
+      final metrics = FideMetrics.fromValues(
+        FideCodegen.resolveDocument(page: page, delta: delta),
+      );
+
+      expect(metrics.patchCount, 1);
+      expect(
+        metrics.ratioOf(FideValueOrigin.patch),
+        greaterThan(0),
+        reason: '只统计 props 会让「只改了布局」的微调在面板上完全不可见',
+      );
+      expect(metrics.orphanCount, 0);
+    });
+
+    test('withoutOverride 只删一处：同节点其它档位与属性都留着', () {
+      const delta = FideDelta(
+        version: 1,
+        page: 'test',
+        overrides: {
+          'hero.title/compact/props.style': FideOverride(
+            nodeId: 'hero.title',
+            breakpoint: 'compact',
+            path: 'props.style',
+            value: 'display/small',
+          ),
+          'hero.title/expanded/props.style': FideOverride(
+            nodeId: 'hero.title',
+            breakpoint: 'expanded',
+            path: 'props.style',
+            value: 'display/large',
+          ),
+          'hero.title/compact/props.maxLines': FideOverride(
+            nodeId: 'hero.title',
+            breakpoint: 'compact',
+            path: 'props.maxLines',
+            value: 5,
+          ),
+        },
+      );
+
+      final next = delta.withoutOverride(
+        nodeId: 'hero.title',
+        breakpoint: 'compact',
+        path: 'props.style',
+      );
+
+      expect(next.overrides.length, 2);
+      expect(next.pick('hero.title', 'expanded', 'props.style')?.value, 'display/large');
+      expect(next.pick('hero.title', 'compact', 'props.maxLines')?.value, 5);
+      expect(next.pick('hero.title', 'compact', 'props.style'), isNull);
+      expect(
+        identical(
+          next.withoutOverride(
+            nodeId: 'hero.title',
+            breakpoint: 'compact',
+            path: 'props.style',
+          ),
+          next,
+        ),
+        isTrue,
+        reason: '删不存在的键返回同一实例，调用方据 identical 判断「没事发生」',
+      );
+    });
+
+    test('全 auto 时比例是 0 而不是 NaN', () {
+      final metrics = FideMetrics.fromValues(
+        FideCodegen.resolveDocument(
+          page: _page([title()]),
+          delta: FideDelta.empty('test'),
+        ),
+      );
+      expect(metrics.orphanCount, 0);
+      expect(metrics.ratioOf(FideValueOrigin.orphan), 0);
+      expect(metrics.alerts, isEmpty);
+    });
+  });
+
   group('覆盖层往返', () {
     test('空 delta 往返：解析 → 序列化 → 再解析，逐字段相等', () {
       const source = '''

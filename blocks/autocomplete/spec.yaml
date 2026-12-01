@@ -1,0 +1,29 @@
+# 自动补全物料。
+#
+# 手册 §6.11.1 代价 2：`optionsBuilder` 是函数，物料协议只能表达值。这里的
+# 做法是**生成一个真实的静态闭包**：候选来自 `options` 属性，闭包按输入
+# 做大小写无关的包含过滤。这比「固定返回空列表 + 一句注释」强——空列表的
+# 自动补全看起来像坏了，而按包含过滤是能真跑的最小语义。
+#
+# `options` 留空时仍生成空列表，并在产物注释里写明「请补全候选来源」。
+id: ntars.autocomplete
+version: 1.0.0
+widget: Autocomplete
+slots: []
+props:
+  # 占位文字。
+  hint:
+    type: string
+  # 候选词。生成器把它们写进 optionsBuilder。
+  options:
+    type: list
+    items: string
+    group: content
+
+responsive:
+  ownsLayout: false
+  minWidth: 200
+
+a11y:
+  role: search
+  identifierStrategy: auto

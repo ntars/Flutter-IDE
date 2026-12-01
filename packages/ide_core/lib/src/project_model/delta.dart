@@ -145,6 +145,26 @@ final class FideDelta {
     );
   }
 
+  /// 删除一处覆盖，返回新的 delta。
+  ///
+  /// 与 [clearNode] 的区别是粒度：冲突面板的「回收微调」只回收**这一处**
+  /// （这一个节点、这一个档位、这一个属性路径），不能顺手把同节点其它档位的
+  /// 微调一起删掉。因此三个维度都要给全，不接受「只按路径删」那种省事写法。
+  FideDelta withoutOverride({
+    required String nodeId,
+    required String breakpoint,
+    required String path,
+  }) {
+    final key = '$nodeId/$breakpoint/$path';
+    if (!overrides.containsKey(key)) return this;
+    final next = Map<String, FideOverride>.of(overrides)..remove(key);
+    return FideDelta(
+      version: version,
+      page: page,
+      overrides: Map.unmodifiable(next),
+    );
+  }
+
   /// 空覆盖层。新建页面时用它占位，避免 codegen 到处判 null。
   static FideDelta empty(String page) =>
       FideDelta(version: 1, page: page, overrides: const {});

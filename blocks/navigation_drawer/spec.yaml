@@ -1,0 +1,32 @@
+# 抽屉导航物料。
+#
+# 做成叶子而不是容器：`NavigationDrawer` 的 children 必须是
+# `NavigationDrawerDestination` 或 `Divider`，塞任意 widget 会编译不过。
+# 用「文字列表」生成目的地，比让用户往一个看起来能放东西的容器里塞
+# `Text` 更不容易出错。
+id: ntars.navigation_drawer
+version: 1.0.0
+widget: NavigationDrawer
+slots: []
+props:
+  # 每项的文字。
+  destinations:
+    type: list
+    items: string
+    required: true
+    group: content
+  # 选中项下标。
+  selectedIndex:
+    type: int
+    min: 0
+    max: 15
+    default: 0
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 240
+
+a11y:
+  role: navigation
+  identifierStrategy: auto

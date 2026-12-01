@@ -1,0 +1,32 @@
+# 浮起按钮。
+#
+# 与 `ntars.button` 分成四个物料而不是一个 `variant` 开关：60 个控件的验收
+# 是「逐个类名可核对」（R-FID-23），一个物料只能声明一个 `widget:`，
+# 开关式物料会让计数永远到不了 60。四个物料的属性完全一致，差别只在生成的类。
+id: ntars.elevated_button
+version: 1.0.0
+widget: ElevatedButton
+slots: []
+props:
+  # 按钮文字。
+  label:
+    type: string
+    required: true
+    group: content
+  # 是否可用。禁用是状态不是样式，归 behavior。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+  # 圆角。走令牌。
+  radius:
+    type: token-ref
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 64
+
+a11y:
+  role: button
+  identifierStrategy: auto

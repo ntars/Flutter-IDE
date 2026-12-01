@@ -1,0 +1,28 @@
+# 提示条物料。
+#
+# 与 `AlertDialog` 同一条边界：`SnackBar` 通常经 `ScaffoldMessenger.showSnackBar`
+# 弹出（语句），这里生成的是它的静态形态，用于在画布上预览样式。
+#
+# 动作按钮（`SnackBarAction`）只有给了 `actionLabel` 才生成：没有文字的
+# 动作按钮就是个空白胶囊。
+id: ntars.snackbar
+version: 1.0.0
+widget: SnackBar
+slots: []
+props:
+  # 提示文字。
+  message:
+    type: string
+    required: true
+    group: content
+  # 动作按钮文字。留空则不生成。
+  actionLabel:
+    type: string
+
+responsive:
+  ownsLayout: false
+  minWidth: 240
+
+a11y:
+  role: alert
+  identifierStrategy: auto

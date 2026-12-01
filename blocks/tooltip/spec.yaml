@@ -1,0 +1,29 @@
+# 气泡提示物料（容器）。
+#
+# `Tooltip` 自己就是包装器：把它套在任意子节点上，悬停/长按时显示文字。
+# 所以它是容器型，子节点走 `child`。多个子节点时包一层纵向 Flex——静默
+# 只取第一个会丢节点。
+id: ntars.tooltip
+version: 1.0.0
+widget: Tooltip
+slots: [child]
+props:
+  # 提示文字。
+  message:
+    type: string
+    required: true
+    group: content
+  # 出现方向。
+  placement:
+    type: enum
+    values: [top, bottom, left, right]
+    default: top
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 24
+
+a11y:
+  role: tooltip
+  identifierStrategy: auto

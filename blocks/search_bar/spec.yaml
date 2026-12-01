@@ -1,0 +1,30 @@
+# 搜索框物料。
+#
+# `SearchBar` 自带圆角与抬升，不需要外层装饰。`onChanged` 不生成（回调边界），
+# 搜索逻辑要在手写代码里接。
+id: ntars.search_bar
+version: 1.0.0
+widget: SearchBar
+slots: []
+props:
+  # 占位文字。
+  hint:
+    type: string
+  # 左侧图标。取值同 `ntars.icon` 的白名单。
+  leadingIcon:
+    type: enum
+    values: [home, settings, search, person, favorite, add, close, check, arrow_back, arrow_forward, more_horiz, menu, notifications, delete, edit, info]
+    group: content
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 200
+
+a11y:
+  role: search
+  identifierStrategy: auto

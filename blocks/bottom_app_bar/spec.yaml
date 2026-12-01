@@ -1,0 +1,20 @@
+# 底栏物料（容器）。
+#
+# 与 `AppBar` 对称：一个在顶、一个在底。`BottomAppBar` 的 `child` 是单个
+# widget，多子节点时自动包纵向 Flex。
+id: ntars.bottom_app_bar
+version: 1.0.0
+widget: BottomAppBar
+slots: [child]
+props:
+  # 内边距。走间距令牌。
+  padding:
+    type: token-ref
+
+responsive:
+  ownsLayout: false
+  minWidth: 320
+
+a11y:
+  role: navigation
+  identifierStrategy: auto

@@ -90,11 +90,52 @@ class TextEditorTabs extends StatefulWidget {
 
 class _TextEditorTabsState extends State<TextEditorTabs> {
   final FocusNode _editorFocus = FocusNode();
+  final TextEditingController _controller = TextEditingController();
+  String? _loadedPath;
 
   @override
   void dispose() {
     _editorFocus.dispose();
+    _controller.dispose();
     super.dispose();
+  }
+
+  /// 把编辑器内容与「待跳转行」同步到当前标签。
+  ///
+  /// 跳转实现依赖 `EditableText` 自己把光标滚进可视区：设置 selection 到目标
+  /// 行行首即可，不需要自建行号与滚动偏移的映射（那份映射会随换行符、
+  /// 软换行、字号立刻失真）。
+  void _sync(FideShellState state) {
+    final tabs = state.textTabs;
+    final active = state.activeTextTab;
+    if (active < 0 || active >= tabs.length) return;
+    final current = tabs[active];
+
+    if (_loadedPath != current.path) {
+      _loadedPath = current.path;
+      _controller.value = TextEditingValue(
+        text: current.content,
+        selection: TextSelection.collapsed(offset: 0),
+      );
+    } else if (_controller.text != current.content) {
+      // 撤销 / 保存后磁盘重新载入会走到这里。
+      _controller.value = TextEditingValue(
+        text: current.content,
+        selection: TextSelection.collapsed(offset: current.content.length),
+      );
+    }
+
+    final jump = state.pendingJumpLine;
+    if (jump == null) return;
+    state.consumeJumpLine();
+    final lines = current.content.split('\n');
+    final index = (jump - 1).clamp(0, lines.length - 1);
+    var offset = 0;
+    for (var i = 0; i < index; i++) {
+      offset += lines[i].length + 1;
+    }
+    _controller.selection = TextSelection.collapsed(offset: offset);
+    _editorFocus.requestFocus();
   }
 
   @override
@@ -111,6 +152,7 @@ class _TextEditorTabsState extends State<TextEditorTabs> {
       );
     }
     final current = tabs[active.clamp(0, tabs.length - 1)];
+    _sync(state);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -164,7 +206,7 @@ class _TextEditorTabsState extends State<TextEditorTabs> {
             },
             child: TextField(
             key: ValueKey<String>('${current.path}-$active'),
-            controller: TextEditingController(text: current.content),
+            controller: _controller,
             focusNode: _editorFocus,
             maxLines: null,
             expands: true,
@@ -190,32 +232,4 @@ class _TextEditorTabsState extends State<TextEditorTabs> {
       ],
     );
   }
-}
-
-class OutputPanel extends StatelessWidget {
-  const OutputPanel({super.key, required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 120,
-    color: FideColors.surface,
-    padding: const EdgeInsets.all(FideGap.x2),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('输出 / 诊断日志', style: fideText(11, weight: 500)),
-        const SizedBox(height: FideGap.x1),
-        Expanded(
-          child: SingleChildScrollView(
-            child: Text(
-              text.isEmpty ? '（暂无输出）' : text,
-              style: fideText(10, height: 15 / 10, color: FideColors.inkSecondary),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }

@@ -83,6 +83,7 @@ final class FideBlockRegistry {
         final type = typeRaw is String ? FidePropType.parse(typeRaw) : null;
         if (type == null) continue;
 
+        final itemsRaw = body['items'];
         final valuesRaw = body['values'];
         props[name] = FidePropSpec(
           name: name,
@@ -96,6 +97,7 @@ final class FideBlockRegistry {
           values: valuesRaw is YamlList
               ? valuesRaw.map((v) => '$v').toList(growable: false)
               : const [],
+          items: itemsRaw is String ? FidePropType.parse(itemsRaw) : null,
         );
       }
     }

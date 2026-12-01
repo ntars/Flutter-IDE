@@ -1,0 +1,32 @@
+# 带文字的开关物料。整行可点，`title` / `subtitle` 静态文本。
+id: ntars.switchlisttile
+version: 1.0.0
+widget: SwitchListTile
+slots: []
+props:
+  # 主标题。
+  title:
+    type: string
+    required: true
+    group: content
+  # 副标题。留空不生成。
+  subtitle:
+    type: string
+  # 是否打开。
+  value:
+    type: bool
+    default: false
+    group: content
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 200
+
+a11y:
+  role: switch
+  identifierStrategy: auto

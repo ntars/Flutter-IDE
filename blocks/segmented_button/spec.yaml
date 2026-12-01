@@ -1,0 +1,39 @@
+# 分段按钮物料。
+#
+# `SegmentedButton` 的值类型是 `Set<int>`，这里用「段列表 + 选中下标」表达：
+# `segments` 是显示文字（`list` 型属性，元素是字符串），`selected` 是下标。
+#
+# 为什么不做多选：多选要 `Set`，而物料协议只有标量 + 字符串列表。单选覆盖
+# 「日/周/月」这类真实场景的绝大多数，多选等集合型属性落地再说，不在这里
+# 用字符串拼 `0,2` 冒充集合——拼错了不会报错，只会静默少选一个。
+id: ntars.segmented_button
+version: 1.0.0
+widget: SegmentedButton
+slots: []
+props:
+  # 每一段的文字，按顺序生成 value 0..n-1。
+  segments:
+    type: list
+    items: string
+    required: true
+    group: content
+  # 选中项下标，从 0 开始。越界由生成器报错。
+  selected:
+    type: int
+    min: 0
+    max: 15
+    default: 0
+    group: behavior
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 160
+
+a11y:
+  role: button
+  identifierStrategy: auto

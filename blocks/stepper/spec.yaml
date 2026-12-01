@@ -1,0 +1,34 @@
+# 步骤条物料。
+#
+# `steps` 用文字列表表达，每步生成 `Step(title: Text(...), content: SizedBox.shrink())`。
+# 内容留空是刻意的：步骤内容通常是整块表单，塞不进一个字符串属性——要做
+# 完整步骤页，等命名插槽落地。
+#
+# `onStepContinue` / `onStepCancel` 不生成空闭包：一个点了不动的「继续」
+# 比没有按钮更让人困惑；`Stepper` 允许这两者为 null。
+id: ntars.stepper
+version: 1.0.0
+widget: Stepper
+slots: []
+props:
+  # 每步的标题。
+  steps:
+    type: list
+    items: string
+    required: true
+    group: content
+  # 当前步骤下标。
+  currentStep:
+    type: int
+    min: 0
+    max: 15
+    default: 0
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 280
+
+a11y:
+  role: stepper
+  identifierStrategy: auto

@@ -1,0 +1,33 @@
+# 复选框物料。
+#
+# `value` 是静态布尔，`onChanged` 生成空闭包：复选框的意义就是「能点」，
+# 没有 `onChanged` 的 `Checkbox` 是禁用态，画布上看起来像坏掉了。
+# 真实的状态保存要在手写代码里接（与 TextField 同一条边界）。
+id: ntars.checkbox
+version: 1.0.0
+widget: Checkbox
+slots: []
+props:
+  # 是否勾选。
+  value:
+    type: bool
+    default: false
+    group: content
+  # 是否允许「不确定」第三态。
+  tristate:
+    type: bool
+    default: false
+    group: behavior
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 24
+
+a11y:
+  role: checkbox
+  identifierStrategy: auto

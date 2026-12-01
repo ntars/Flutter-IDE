@@ -1,0 +1,25 @@
+# 固定尺寸占位物料。
+#
+# 只占「确定」的空间，不吃「剩余」空间——后者靠容器的 layout 属性表达
+# （`layout.dir` + 子节点在 Flex 里的伸展），不再单独设一个占位物料。
+id: ntars.sizedbox
+version: 1.0.0
+widget: SizedBox
+slots: []
+props:
+  # 宽。走间距令牌，禁止裸值。
+  width:
+    type: token-ref
+    group: appearance
+  # 高。
+  height:
+    type: token-ref
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 1
+
+a11y:
+  role: decoration
+  identifierStrategy: auto

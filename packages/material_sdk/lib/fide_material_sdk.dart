@@ -7,8 +7,10 @@
 /// 下，每个目录一份 `spec.yaml`。本包负责把那份 YAML 读成强类型对象，
 /// 好让校验器与属性面板能基于它工作。
 ///
-/// 协议刻意保持小而严：属性类型只有七种，多一种就多一份生成器要处理的分支。
+/// 协议刻意保持小而严：属性类型只有八种（第七种之后补的 `list` 是 `DataTable`
+/// 这类「构造参数是 List」的控件的前置，手册 §6.11），多一种就多一份分支。
 library;
 
 export 'src/spec/block_spec.dart';
 export 'src/spec/loader.dart';
+export 'src/spec/prop_edit.dart';

@@ -1,0 +1,18 @@
+# 下拉刷新物料（容器）。
+#
+# `onRefresh` 返回 `Future<void>`，生成 `() async {}`：立即完成的空刷新。
+# 不生成真实数据加载——那是业务逻辑，物料层不碰。
+# 刷新能力本身是真实的：下拉手势、动画、回弹都由 Flutter 提供。
+id: ntars.refresh_indicator
+version: 1.0.0
+widget: RefreshIndicator
+slots: [child]
+props:
+
+responsive:
+  ownsLayout: false
+  minWidth: 120
+
+a11y:
+  role: progressbar
+  identifierStrategy: auto

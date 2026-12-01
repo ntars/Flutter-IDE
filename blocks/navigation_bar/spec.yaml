@@ -1,0 +1,35 @@
+# 底部导航栏物料（Material 3）。
+#
+# 每个目的地一个 `NavigationDestination(icon:, label:)`，`selectedIndex` 由属性给。
+# 越界会抛：`NavigationBar` 对越界下标是断言崩溃。
+id: ntars.navigation_bar
+version: 1.0.0
+widget: NavigationBar
+slots: []
+props:
+  # 每项的文字，按顺序生成图标 + 标签。
+  destinations:
+    type: list
+    items: string
+    required: true
+    group: content
+  # 选中项下标，从 0 开始。
+  selectedIndex:
+    type: int
+    min: 0
+    max: 15
+    default: 0
+    group: behavior
+  # 所有目的地共用的图标。取值同 `ntars.icon` 的白名单。
+  icon:
+    type: enum
+    values: [home, settings, search, person, favorite, add, close, check, arrow_back, arrow_forward, more_horiz, menu, notifications, delete, edit, info]
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 320
+
+a11y:
+  role: navigation
+  identifierStrategy: auto

@@ -1,0 +1,28 @@
+# 内边距容器物料。
+#
+# 与卡片的关系：卡片自带 padding，那是「卡片的内部留白」；这个物料是
+# 「给任意一组内容加留白」。两者都会产出 Padding，但意图树里语义不同，
+# 生成器不该替用户决定用哪一个。
+id: ntars.padding
+version: 1.0.0
+widget: Padding
+slots: [child]
+props:
+  # 四边统一。与 horizontal/vertical 互斥：任一分量写了就用分量。
+  all:
+    type: token-ref
+    group: appearance
+  horizontal:
+    type: token-ref
+    group: appearance
+  vertical:
+    type: token-ref
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 1
+
+a11y:
+  role: group
+  identifierStrategy: auto
