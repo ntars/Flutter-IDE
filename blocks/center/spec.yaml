@@ -1,0 +1,22 @@
+# 居中容器物料。
+#
+# 只做一件事：把唯一子节点放到父容器正中。对比「给子节点加 alignment 属性」，
+# 单独成容器的好处是意图树里能直接看出来「这里居中」。
+id: ntars.center
+version: 1.0.0
+widget: Center
+slots: [child]
+props:
+  # 是否在两个方向都居中。关闭后只水平居中（等价于 Align(centerLeft)）。
+  horizontalOnly:
+    type: bool
+    default: false
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 120
+
+a11y:
+  role: group
+  identifierStrategy: auto

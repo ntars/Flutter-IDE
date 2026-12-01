@@ -45,6 +45,17 @@ void _addProjectOption(ArgParser parser) {
   parser.addOption('project', abbr: 'p', help: '项目根目录。', defaultsTo: '.');
 }
 
+/// 项目根：位置参数优先，否则用 `--project`。
+///
+/// 手册 §3.2 / §3.3 的命令一律写成 `fide build templates/starter_app`
+/// （位置参数），而 `--project` 是历史写法。两种都接受，免得文档与实现
+/// 各说一套——这正是 R-FID-03「GUI 与 CLI 行为一致」在参数层的落点。
+String _projectRoot(ArgResults results) {
+  final rest = results.rest;
+  if (rest.isNotEmpty) return rest.first;
+  return '${results['project']}';
+}
+
 /// `validate`：跑校验器，按诊断严重度决定退出码。
 ///
 /// 退出码约定（CI 依赖它，不能随意改）：
@@ -69,7 +80,7 @@ class _ValidateCommand extends Command<int> {
 
   @override
   Future<int> run() async {
-    final root = '${argResults!['project']}';
+    final root = _projectRoot(argResults!);
     final project = FideProject.open(root);
     if (project == null) {
       stderr.writeln('不是有效的 Fide 项目：$root');
@@ -126,6 +137,15 @@ class _ValidateCommand extends Command<int> {
         if (d.severity.blocks) hasError = true;
       }
 
+      // 图片资源：内核不碰文件系统，这里把「文件在不在」注入进去。
+      // 只报 warning（不折算成 hasError）：缺图不会让产物编不过。
+      for (final d in checkImageAssets(
+        page: intent.page,
+        exists: (relative) => File(p.join(root, relative)).existsSync(),
+      )) {
+        stdout.writeln('$pageId: $d');
+      }
+
       if (diagnostics.isEmpty) {
         stdout.writeln('$pageId: 通过（${intent.page.walk().length} 个节点）');
       }
@@ -152,7 +172,7 @@ class _BlocksCommand extends Command<int> {
 
   @override
   Future<int> run() async {
-    final root = p.join('${argResults!['project']}', FideProjectPaths.blocks);
+    final root = p.join(_projectRoot(argResults!), FideProjectPaths.blocks);
     final registry = FideBlockRegistry.load(root);
 
     if (registry.specs.isEmpty) {
@@ -210,7 +230,7 @@ class _BuildCommand extends Command<int> {
 
   @override
   Future<int> run() async {
-    final root = '${argResults!['project']}';
+    final root = _projectRoot(argResults!);
     final project = FideProject.open(root);
     if (project == null) {
       stderr.writeln('不是有效的 Fide 项目：$root');
@@ -251,6 +271,13 @@ class _BuildCommand extends Command<int> {
       final diagnostics = validator.validate(intent.page);
       final blocking = diagnostics.where((d) => d.severity.blocks).toList();
       for (final d in diagnostics) {
+        stdout.writeln('$pageId: $d');
+      }
+      // 图片资源同样在这里查：与 validate 命令同一套判定，不各写一份。
+      for (final d in checkImageAssets(
+        page: intent.page,
+        exists: (relative) => File(p.join(root, relative)).existsSync(),
+      )) {
         stdout.writeln('$pageId: $d');
       }
       if (blocking.isNotEmpty) return 1;

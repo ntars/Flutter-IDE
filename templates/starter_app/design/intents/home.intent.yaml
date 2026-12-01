@@ -45,7 +45,7 @@ page:
             value: 上次登录 3 天前
             style: body/small
 
-        # 主行动。variant 归 behavior 组：它表达语义分量，不是外观。
+        # 主行动。四个按钮形态是四个物料，不是 variant 开关。
         - id: hero.cta
           kind: leaf
           widget: ntars.button
@@ -53,7 +53,6 @@ page:
           foldTo: none
           props:
             label: 继续
-            variant: filled
 
     # 第二个 section：验证「同一份声明派生多端」在多个区块上成立。
     - id: features

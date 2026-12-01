@@ -67,6 +67,26 @@ class MetricsPanel extends StatelessWidget {
                       ? _AlertLevel.alert
                       : _AlertLevel.ok,
                 ),
+                // 告警必须带「该怎么办」：只报数字等于把人晾在那里。
+                // advice 来自内核（FideMetricsAlert.advice），不在面板里复制一份文案。
+                for (final alert in metrics.alerts) ...[
+                  const SizedBox(height: FideGap.x3),
+                  Container(
+                    padding: const EdgeInsets.all(FideGap.x2),
+                    decoration: BoxDecoration(
+                      color: FideColors.inset,
+                      borderRadius: BorderRadius.circular(FideRadii.sm),
+                    ),
+                    child: Text(
+                      alert.advice,
+                      style: fideText(
+                        11,
+                        color: FideColors.inkSecondary,
+                        height: 16 / 11,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: FideGap.x4),
                 const Divider(height: 1, color: FideColors.lineSoft),
                 const SizedBox(height: FideGap.x3),

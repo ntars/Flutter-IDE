@@ -1,0 +1,33 @@
+# 条形进度物料。两态规则同环形。
+id: ntars.linear_progress_indicator
+version: 1.0.0
+widget: LinearProgressIndicator
+slots: []
+props:
+  # 是否是不确定态。
+  indeterminate:
+    type: bool
+    default: true
+    group: behavior
+  # 确定态进度，0..1。
+  value:
+    type: double
+    min: 0
+    max: 1
+    default: 0.5
+    group: content
+  # 条高。
+  minHeight:
+    type: double
+    min: 1
+    max: 16
+    default: 4
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 120
+
+a11y:
+  role: progressbar
+  identifierStrategy: auto

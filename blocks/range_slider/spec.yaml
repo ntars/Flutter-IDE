@@ -1,0 +1,36 @@
+# 范围滑块物料。
+#
+# `start` 必须不大于 `end`：Flutter 对反序范围是断言崩溃，生成阶段先报。
+# 两端都限制在 0..1，与 `ntars.slider` 同一套取值范围。
+id: ntars.range_slider
+version: 1.0.0
+widget: RangeSlider
+slots: []
+props:
+  # 区间起点。
+  start:
+    type: double
+    min: 0
+    max: 1
+    default: 0.2
+    group: content
+  # 区间终点。
+  end:
+    type: double
+    min: 0
+    max: 1
+    default: 0.8
+    group: content
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 160
+
+a11y:
+  role: slider
+  identifierStrategy: auto

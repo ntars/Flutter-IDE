@@ -1,0 +1,23 @@
+# 占位块物料。
+#
+# 调试与骨架屏的过渡件：画一个带叉的矩形表示「这里将来有东西」。
+# 尺寸走间距令牌，缺省 100×100（与 Flutter 默认一致，但显式写出来更好读）。
+id: ntars.placeholder
+version: 1.0.0
+widget: Placeholder
+slots: []
+props:
+  # 宽。走间距令牌。
+  width:
+    type: token-ref
+  # 高。走间距令牌。
+  height:
+    type: token-ref
+
+responsive:
+  ownsLayout: false
+  minWidth: 40
+
+a11y:
+  role: image
+  identifierStrategy: auto

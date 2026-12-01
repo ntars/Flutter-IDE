@@ -148,6 +148,12 @@ final class FideIntent {
   /// 被读成注释；内部单引号按 YAML 规则双写。
   static String _scalar(Object? value) {
     if (value == null) return 'null';
+    // 列表要递归写成 YAML 流式形式：`['a', 'b']`。少了这一支，写回时
+    // list 型属性会被 `$value` 打成 `[a, b]` —— 读回来是字符串，往返不互逆。
+    if (value is List) {
+      if (value.isEmpty) return '[]';
+      return '[${value.map(_scalar).join(', ')}]';
+    }
     if (value is num) return _num(value);
     if (value is bool) return value.toString();
     if (value is String) {

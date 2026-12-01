@@ -1,0 +1,33 @@
+# 警告对话框物料。
+#
+# 这是**静态形态**：直接放进页面的 `AlertDialog` 就是一块浮层样式的卡片。
+# 真正弹窗要调用 `showDialog`（语句，不是 widget），那是手写代码的事——
+# 生成器只产 widget 树，不产语句，这条边界不从物料层破。
+#
+# 确认按钮生成空闭包 `() {}`：有按钮但点了不关窗，比没有按钮更容易被发现。
+id: ntars.alert_dialog
+version: 1.0.0
+widget: AlertDialog
+slots: []
+props:
+  # 标题。
+  title:
+    type: string
+    required: true
+    group: content
+  # 正文。
+  content:
+    type: string
+  # 确认按钮文字。
+  confirmLabel:
+    type: string
+    default: '确定'
+    group: content
+
+responsive:
+  ownsLayout: false
+  minWidth: 280
+
+a11y:
+  role: dialog
+  identifierStrategy: auto

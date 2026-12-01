@@ -1,0 +1,23 @@
+# 对齐容器物料。
+#
+# 与 center 的区别：center 只给「居中」这一个语义，99% 的场景用它就够，
+# 不用在九个对齐值里挑。这个物料留给剩下的那 1%。
+id: ntars.align
+version: 1.0.0
+widget: Align
+slots: [child]
+props:
+  # 对齐点。取值是 Flutter `Alignment` 的静态成员名，生成时直接拼。
+  alignment:
+    type: enum
+    values: [topLeft, topCenter, topRight, centerLeft, center, centerRight, bottomLeft, bottomCenter, bottomRight]
+    default: centerLeft
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 1
+
+a11y:
+  role: group
+  identifierStrategy: auto

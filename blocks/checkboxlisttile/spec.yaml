@@ -1,0 +1,35 @@
+# 带文字的复选框物料。
+#
+# 比裸 `Checkbox` 多的是可点的整行区域：`title` 与 `subtitle` 都是静态文本。
+# 点击整行切换是 `CheckboxListTile` 的原生行为，不需要额外生成。
+id: ntars.checkboxlisttile
+version: 1.0.0
+widget: CheckboxListTile
+slots: []
+props:
+  # 主标题。
+  title:
+    type: string
+    required: true
+    group: content
+  # 副标题。留空不生成。
+  subtitle:
+    type: string
+  # 是否勾选。
+  value:
+    type: bool
+    default: false
+    group: content
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 200
+
+a11y:
+  role: checkbox
+  identifierStrategy: auto

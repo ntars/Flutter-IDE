@@ -1,229 +1,149 @@
-/// 调试器面板：Dart VM Service 集成
+/// 调试面板：调试五项的全部控件（手册 §6.12）。
+///
+/// 五项是：运行 / 停止 / 热重载 / 控制台分流着色 / 错误跳转。
+/// 这里只放前三个按钮与状态读数，后两项由 [ConsoleView] 承担。
+///
+/// **原先的断点 / 变量 / 调用栈三个面板已整块删除**：它们的数据全是硬编码
+/// 常量（`main.dart:15`、`count = 42`、`_runMainZoned`），不接任何数据源。
+/// 用户看到 `count: 42` 会以为调试器接上了 —— 假 UI 比没有 UI 伤害更大
+/// （§6.12.3、禁区第 14 条）。真断点与调用栈需要 VM Service 的 Debug 流，
+/// 本期不做，就不显示，等 T-M5-03 接上再放回来。
 library;
 
 import 'package:flutter/material.dart';
-import '../app/tokens.dart';
 
+import '../app/shell_state.dart';
+import '../app/tokens.dart';
+import '../terminal_panel/terminal_panel.dart';
+
+/// 调试面板。
 class DebuggerPanel extends StatelessWidget {
-  const DebuggerPanel({super.key});
+  const DebuggerPanel({super.key, required this.state});
+
+  final FideShellState state;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _DebugToolbar(state: state),
+      const Divider(height: 1, color: FideColors.lineSoft),
+      Expanded(child: ConsoleView(lines: state.consoleLines, onJump: state.jumpToConsoleLine)),
+    ],
+  );
+}
+
+class _DebugToolbar extends StatelessWidget {
+  const _DebugToolbar({required this.state});
+
+  final FideShellState state;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final s = state;
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: FideGap.x2),
+      child: Row(
+        children: [
+          _Action(
+            icon: Icons.play_arrow,
+            label: '运行',
+            tooltip: s.appRunning ? '已有实例在跑' : 'flutter run -d macos',
+            onPressed: s.appRunning ? null : () => s.runApp(),
+          ),
+          _Action(
+            icon: Icons.stop,
+            label: '停止',
+            tooltip: s.appRunning ? 'SIGTERM，5 秒后 SIGKILL' : '没有运行中的实例',
+            onPressed: s.appRunning ? s.stopApp : null,
+          ),
+          _Action(
+            icon: Icons.refresh,
+            label: '热重载',
+            tooltip: s.vmConnected ? '向已连接的 VM 发 reloadSources' : '先运行或连上 VM',
+            onPressed: s.vmConnected ? s.hotReload : null,
+          ),
+          const SizedBox(width: FideGap.x2),
+          const Spacer(),
+          _Status(
+            text: s.appRunning
+                ? '运行中'
+                : (s.vmConnected ? 'VM 已连接' : '未运行'),
+            active: s.appRunning || s.vmConnected,
+          ),
+          const SizedBox(width: FideGap.x2),
+          IconButton(
+            onPressed: s.clearConsole,
+            icon: const Icon(Icons.delete_sweep_outlined, size: 16),
+            tooltip: '清空控制台',
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Action extends StatelessWidget {
+  const _Action({
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: TextButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 14),
+      label: Text(label, style: fideText(11)),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: FideGap.x2),
+        visualDensity: VisualDensity.compact,
+      ),
+    ),
+  );
+}
+
+class _Status extends StatelessWidget {
+  const _Status({required this.text, required this.active});
+
+  final String text;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: FideGap.x2, vertical: 3),
+    decoration: BoxDecoration(
+      color: active
+          ? FideColors.danger.withValues(alpha: 0.08)
+          : FideColors.inset,
+      borderRadius: BorderRadius.circular(FideRadii.pill),
+    ),
+    child: Row(
       children: [
         Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: FideGap.x3),
-          alignment: Alignment.centerLeft,
+          width: 6,
+          height: 6,
           decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: FideColors.lineSoft, width: 1),
-            ),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.bug_report_outlined, size: 16),
-              const SizedBox(width: FideGap.x2),
-              Text('调试器', style: fideText(13, weight: 500)),
-              const Spacer(),
-              Row(
-                children: [
-                  _buildStatus('断开', Colors.red),
-                  const SizedBox(width: FideGap.x2),
-                  _buildButton('连接', Icons.power),
-                ],
-              ),
-            ],
+            shape: BoxShape.circle,
+            color: active ? FideColors.danger : FideColors.inkTertiary,
           ),
         ),
-        Expanded(
-          child: Row(
-            children: [
-              const BreakpointsPanel(),
-              const VerticalDivider(width: 1),
-              Expanded(
-                child: Column(
-                  children: [
-                    VariablesPanel(),
-                    const Divider(height: 1),
-                    const CallStackPanel(),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        const SizedBox(width: 4),
+        Text(
+          text,
+          style: fideText(10, color: FideColors.inkSecondary),
         ),
       ],
-    );
-  }
-
-  Widget _buildStatus(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: FideGap.x2, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withAlpha(30),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Text(text, style: fideText(12)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildButton(String text, IconData icon) {
-    return ElevatedButton(
-      style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.all(FideColors.accent),
-      ),
-      onPressed: () {
-        // TODO: 连接 VM Service
-        debugPrint('连接调试器');
-      },
-      child: Row(
-        children: [
-          Icon(icon, size: 16),
-          const SizedBox(width: FideGap.x2),
-          Text(text, style: fideText(12)),
-        ],
-      ),
-    );
-  }
-}
-
-class BreakpointsPanel extends StatelessWidget {
-  const BreakpointsPanel({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(FideGap.x3),
-        constraints: const BoxConstraints(maxWidth: 200),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('断点', style: fideText(12, weight: 500)),
-            const SizedBox(height: FideGap.x1),
-            Container(
-              padding: const EdgeInsets.all(FideGap.x2),
-              decoration: BoxDecoration(
-                border: Border.all(color: FideColors.lineSoft),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.circle, size: 10, color: Colors.red),
-                      const SizedBox(width: FideGap.x2),
-                      Text('main.dart:15', style: fideText(11)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class VariablesPanel extends StatelessWidget {
-  const VariablesPanel({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(FideGap.x3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('变量', style: fideText(12, weight: 500)),
-            const SizedBox(height: FideGap.x1),
-            VariableItem('count', '42'),
-            VariableItem('name', '"Flutter"'),
-            VariableItem('items', '[...3 items]'),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class VariableItem extends StatelessWidget {
-  final String name;
-  final String value;
-
-  const VariableItem(this.name, this.value);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Text('$name:', style: fideText(12)),
-          const SizedBox(width: FideGap.x2),
-          Text(value, style: fideText(12, color: FideColors.inkTertiary)),
-        ],
-      ),
-    );
-  }
-}
-
-class CallStackPanel extends StatelessWidget {
-  const CallStackPanel({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(FideGap.x3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('调用栈', style: fideText(12, weight: 500)),
-            const SizedBox(height: FideGap.x1),
-            StackFrame('main', 'main.dart', 20),
-            StackFrame('_runMainZoned', 'zone.dart', 1456),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class StackFrame extends StatelessWidget {
-  final String name;
-  final String file;
-  final int line;
-
-  const StackFrame(this.name, this.file, this.line);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(name, style: fideText(12)),
-          Text('  at $file:$line', style: fideText(11, color: FideColors.inkTertiary)),
-        ],
-      ),
-    );
-  }
+    ),
+  );
 }

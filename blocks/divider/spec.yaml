@@ -1,0 +1,35 @@
+# 分隔线物料。
+#
+# 布局类控件里最简单的一个：一条发丝线，没有子节点、没有内容。
+# 之所以单独成物料而不是「卡片的边框属性」，是因为它常常单独出现在
+# 列表项之间，语义是「分组边界」，不是某个容器的装饰。
+id: ntars.divider
+version: 1.0.0
+widget: Divider
+slots: []
+props:
+  # 粗细。默认 1 逻辑像素——0.5 在高分屏上才可见，作默认值会让
+  # 普通屏用户以为线没画出来。
+  thickness:
+    type: double
+    min: 0.5
+    max: 4
+    default: 1.0
+    group: appearance
+  # 竖向留白：Divider 自身也占高度，不给就会被上下内容的 gap 顶成双重间距。
+  spacing:
+    type: double
+    min: 0
+    max: 32
+    default: 1.0
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  # 窄于 40 时分隔线已经没有分组意义（内容本身都挤成一团）。
+  minWidth: 40
+
+a11y:
+  # 纯装饰：读屏不该为一条线停顿。
+  role: decoration
+  identifierStrategy: auto

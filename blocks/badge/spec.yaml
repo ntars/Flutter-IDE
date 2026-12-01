@@ -1,0 +1,28 @@
+# 角标物料（容器）。
+#
+# 两种形态：`label` 给文字时用 `Badge(label: Text(...))`，只给 `count` 时用
+# `Badge.count(count: ...)`——后者会自动把 99+ 截断，比自己拼字符串可靠。
+# 两者都给时以 `label` 为准。
+id: ntars.badge
+version: 1.0.0
+widget: Badge
+slots: [child]
+props:
+  # 数字角标。给 0 时不生成角标内容。
+  count:
+    type: int
+    min: 0
+    max: 999
+    default: 0
+    group: content
+  # 文字角标。给了就优先于 count。
+  label:
+    type: string
+
+responsive:
+  ownsLayout: false
+  minWidth: 24
+
+a11y:
+  role: status
+  identifierStrategy: auto

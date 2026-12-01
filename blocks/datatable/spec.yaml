@@ -1,0 +1,42 @@
+# 数据表格物料。
+#
+# 手册 §6.11.1 的代价 1：`DataColumn` / `DataRow` 是嵌套结构，必须靠 `list`
+# 型属性才能表达——这就是先补 `list` 再动这张表的原因。
+#
+# 单元格的分隔符是 `|` 而不是逗号：表格里的数字、金额、姓名都可能带逗号
+# （`1,200`、`张三, 李四`），用逗号切会把一格切成两格，而且错得不明显。
+# `|` 在中文内容里几乎不出现，代价最小。生成器会校验每行格子数等于列数，
+# 不相等直接抛错——宁可 build 失败，也不要生成一张错位的表。
+id: ntars.datatable
+version: 1.0.0
+widget: DataTable
+slots: []
+props:
+  # 表头。每个元素是一列。
+  columns:
+    type: list
+    items: string
+    required: true
+    group: content
+  # 数据行。每个元素是一行，行内用 `|` 分隔单元格。
+  rows:
+    type: list
+    items: string
+    group: content
+  # 是否显示表头行。
+  showHeader:
+    type: bool
+    default: true
+    group: appearance
+  # 列间距档位。走间距令牌。
+  columnSpacing:
+    type: token-ref
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 320
+
+a11y:
+  role: table
+  identifierStrategy: auto

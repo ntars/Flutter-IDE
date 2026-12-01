@@ -1,0 +1,33 @@
+# 单选项物料。
+#
+# 单选按钮的语义是「一组里选一个」，所以 `value` 与 `groupValue` 必须成对出现。
+# 这里用 `Radio<bool>`：物料协议没有「枚举组」概念，用布尔是最小的可表达
+# 单位；真要三选一，用三个 `ntars.radio` 手写 `groupValue` 或等枚举组落地。
+id: ntars.radio
+version: 1.0.0
+widget: Radio
+slots: []
+props:
+  # 本项代表的值。
+  value:
+    type: bool
+    default: true
+    group: content
+  # 当前组的选中值。
+  groupValue:
+    type: bool
+    default: false
+    group: content
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 24
+
+a11y:
+  role: radio
+  identifierStrategy: auto

@@ -45,11 +45,25 @@ final class FideGeneratedFragment {
 /// 最终值，还给出两侧来源——「不许让用户盲选」的前提是两边的值都在手上。
 final class FideResolvedValue {
   const FideResolvedValue({
+    required this.nodeId,
+    required this.breakpoint,
     required this.path,
     required this.base,
     required this.delta,
     required this.effective,
   });
+
+  /// 被合成的节点 id。
+  ///
+  /// 冲突仲裁与覆盖回收都要按「节点 + 档位 + 路径」精确定位：只拿路径去反查
+  /// delta 会在两个节点同名属性上删错东西，而 `path` 本身不含节点信息。
+  final String nodeId;
+
+  /// 断点档位名。
+  ///
+  /// 曾经缺这个字段（手册 §6.8 记为 M1 欠账）：`discardMine` 只能按
+  /// 「路径 + 值」反查，等于把 compact 的覆盖连同 expanded 的一起删。
+  final String breakpoint;
 
   /// 属性路径，如 `props.style.fontSize`。
   final String path;
@@ -69,10 +83,17 @@ final class FideResolvedValue {
   bool get hasConflict => delta != null && base != null && base != delta;
 
   /// 值的来源。
+  ///
+  /// 三态由数据本身判定，不另存标志位： `base == null && delta != null`
+  /// 只可能来自「覆盖层指向的位置在基线里已经不存在」——那正是 orphan。
   FideValueOrigin get origin {
     if (delta == null) return FideValueOrigin.auto;
+    if (base == null) return FideValueOrigin.orphan;
     return FideValueOrigin.patch;
   }
+
+  /// 是否是无主覆盖（基线已不存在，只剩 delta 残留）。
+  bool get isOrphan => origin == FideValueOrigin.orphan;
 }
 
 /// 三个状态（方案 §9 第 3 条）。
@@ -339,6 +360,101 @@ final class FideCodegen {
     );
   }
 
+  /// 把一页的全部属性与布局合成成一张读数表，供同步率与冲突面板使用。
+  ///
+  /// **这是 `metrics` 的唯一数据入口**（R-FID-12：同步率由数据派生，不许手填）。
+  /// 统计范围是「每个节点 × 每个断点 × 每个属性」，外加两条布局读数和
+  /// 「覆盖指向已消失位置」的 orphan 记录。
+  ///
+  /// ### orphan 的判定
+  ///
+  /// 不靠节点是否存活这一条：节点还在、但它的某个属性被删掉，那条覆盖同样
+  /// 是无主的（生成器再也读不到它）。所以判据是**基线里有没有这个位置**：
+  ///
+  /// ```text
+  /// 节点不存在              → orphan
+  /// props.X 已不在该节点上   → orphan
+  /// 容器已没有 layout       → orphan
+  /// ```
+  ///
+  /// ### 为什么布局也算进读数
+  ///
+  /// 只统计 `props.*` 会让「只改了布局」的微调在面板上完全不可见——
+  /// 用户明明动了手，patch 比例一动不动，那是在骗他。
+  static List<FideResolvedValue> resolveDocument({
+    required FidePage page,
+    required FideDelta delta,
+  }) {
+    final values = <FideResolvedValue>[];
+    final live = <String, FideNode>{};
+
+    for (final node in page.walk()) {
+      live[node.id] = node;
+      final layout = node.layout;
+      for (final breakpoint in FideBreakpoints.all) {
+        for (final entry in node.props.entries) {
+          values.add(
+            resolve(
+              nodeId: node.id,
+              breakpoint: breakpoint.id,
+              path: 'props.${entry.key}',
+              base: entry.value,
+              delta: delta,
+            ),
+          );
+        }
+        if (layout == null) continue;
+        values
+          ..add(
+            resolve(
+              nodeId: node.id,
+              breakpoint: breakpoint.id,
+              path: 'layout.dir',
+              base: layout.dir.name,
+              delta: delta,
+            ),
+          )
+          ..add(
+            resolve(
+              nodeId: node.id,
+              breakpoint: breakpoint.id,
+              path: 'layout.gap',
+              base: layout.gap,
+              delta: delta,
+            ),
+          );
+      }
+    }
+
+    // 覆盖层里指向基线已消失位置的那些键。它们必须在读数里出现，
+    // 否则「有人绕过系统」这件事会被计数悄悄吞掉（手册 §6.7）。
+    for (final override in delta.overrides.values) {
+      if (_baseExists(live[override.nodeId], override.path)) continue;
+      values.add(
+        FideResolvedValue(
+          nodeId: override.nodeId,
+          breakpoint: override.breakpoint,
+          path: override.path,
+          base: null,
+          delta: override.value,
+          effective: override.value,
+        ),
+      );
+    }
+
+    return values;
+  }
+
+  /// 基线里是否存在这个覆盖路径对应的位置。
+  static bool _baseExists(FideNode? node, String path) {
+    if (node == null) return false;
+    if (path.startsWith('props.')) {
+      return node.props.containsKey(path.substring('props.'.length));
+    }
+    if (path.startsWith('layout.')) return node.layout != null;
+    return false;
+  }
+
   /// 合成单个属性：`产物 = base + delta`。
   ///
   /// **这条是纯函数，已实现**，因为它承载了整套设计的正确性证明：
@@ -353,6 +469,8 @@ final class FideCodegen {
   }) {
     final override = delta.pick(nodeId, breakpoint, path);
     return FideResolvedValue(
+      nodeId: nodeId,
+      breakpoint: breakpoint,
       path: path,
       base: base,
       delta: override?.value,

@@ -1,0 +1,24 @@
+# 底部面板物料。
+#
+# `BottomSheet` 的构造函数需要 `onClosing`（必填）与 `builder`，但
+# `animationController` 是可选参数——所以不依赖 `showModalBottomSheet`
+# 也能静态构造出一棵可编译的树。这是它能留在 P1 的原因。
+#
+# 子节点包在 `builder` 返回的 `Padding` 里：`BottomSheet` 自身不加内边距，
+# 不包的话内容会贴着屏幕边。
+id: ntars.bottom_sheet
+version: 1.0.0
+widget: BottomSheet
+slots: [child]
+props:
+  # 内边距。走间距令牌。
+  padding:
+    type: token-ref
+
+responsive:
+  ownsLayout: false
+  minWidth: 280
+
+a11y:
+  role: dialog
+  identifierStrategy: auto

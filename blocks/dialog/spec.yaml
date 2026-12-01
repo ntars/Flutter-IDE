@@ -1,0 +1,25 @@
+# 通用对话框物料。
+#
+# 比 `AlertDialog` 更素：只有一块内容区。适合放自定义内容，不适合放
+# 标题 + 按钮的表单——那种用 `AlertDialog`。
+id: ntars.dialog
+version: 1.0.0
+widget: Dialog
+slots: []
+props:
+  # 正文。
+  content:
+    type: string
+    required: true
+    group: content
+  # 内边距。走间距令牌。
+  padding:
+    type: token-ref
+
+responsive:
+  ownsLayout: false
+  minWidth: 200
+
+a11y:
+  role: dialog
+  identifierStrategy: auto

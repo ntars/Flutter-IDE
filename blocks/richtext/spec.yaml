@@ -1,0 +1,48 @@
+# 富文本物料。
+#
+# 与 `ntars.text` 的区别不是「能不能换行」，而是生成形态：这里产出的是
+# `TextSpan` 树，`text` 一个字符串 + 一个要强调的子串，生成器切成三段
+# （前 / 强调 / 后）。手册 §6.11.1 的边界说明写的就是这件事——迟做会导致
+# 物料协议要改，因为「一段文字里哪几个字不同样式」用单字符串表达不了。
+#
+# 为什么不做「任意多段」：段的结构是 (文本, 样式) 二元组，而 v1.0 的 list
+# 属性只收字符串，收不了二元组。做成「一个主串 + 一处强调」是在现有协议里
+# 能表达的最大范围，再多就是假承诺。
+id: ntars.richtext
+version: 1.0.0
+widget: RichText
+slots: []
+props:
+  # 完整文本。强调片段从这里面切。
+  text:
+    type: string
+    required: true
+    group: content
+  # 要被强调的子串。留空则整段同一样式。
+  highlight:
+    type: string
+    group: content
+  # 基础字号。走字号令牌。
+  style:
+    type: token-ref
+    required: true
+    group: appearance
+  # 强调片段的字号。留空则沿用基础字号，只加粗。
+  highlightStyle:
+    type: token-ref
+    group: appearance
+  # 最多显示几行，超出按 ellipsis 截断。
+  maxLines:
+    type: int
+    min: 1
+    max: 20
+    default: 2
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 80
+
+a11y:
+  role: text
+  identifierStrategy: auto

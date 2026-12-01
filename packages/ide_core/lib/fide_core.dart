@@ -35,5 +35,7 @@ export 'src/project_model/delta.dart';
 export 'src/project_model/intent.dart';
 export 'src/project_model/node.dart';
 export 'src/project_model/project.dart';
+export 'src/validator/asset_check.dart';
 export 'src/validator/validator.dart';
+export 'src/vm_bridge/error_location.dart';
 export 'src/vm_bridge/vm_bridge.dart';

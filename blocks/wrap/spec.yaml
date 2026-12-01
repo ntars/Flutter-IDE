@@ -1,0 +1,30 @@
+# 换行容器物料。
+#
+# 与行容器的分工：行容器在窄屏上会把子节点压扁，wrap 直接换行。标签云、
+# 筛选条件栏这类「数量不定、每项不宽」的内容必须用它。
+id: ntars.wrap
+version: 1.0.0
+widget: Wrap
+slots: [children]
+props:
+  # 主轴方向上的项间距。
+  spacing:
+    type: token-ref
+    group: appearance
+  # 换行后的行间距。不给就和 spacing 同值——两行挨着比一行挤着更难读。
+  runSpacing:
+    type: token-ref
+    group: appearance
+  direction:
+    type: enum
+    values: [horizontal, vertical]
+    default: horizontal
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 40
+
+a11y:
+  role: group
+  identifierStrategy: auto

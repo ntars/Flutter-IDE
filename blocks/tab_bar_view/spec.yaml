@@ -1,0 +1,18 @@
+# 标签内容区物料（容器）。
+#
+# 子节点的个数应与 `ntars.tab_bar` 的标签数一致——这是**内容约定**，不是
+# 类型约束，所以生成器不校验（两者可能分属不同节点，跨节点校验要引入
+# 兄弟关系分析，超出单个物料的能力）。
+id: ntars.tab_bar_view
+version: 1.0.0
+widget: TabBarView
+slots: [child]
+props:
+
+responsive:
+  ownsLayout: false
+  minWidth: 240
+
+a11y:
+  role: tab
+  identifierStrategy: auto

@@ -39,12 +39,29 @@ enum FidePropType {
   tokenRef,
 
   /// 物料 id，用于插槽里能放什么。
-  blockRef;
+  blockRef,
 
+  /// 字符串列表。
+  ///
+  /// 第八种，也是手册 §6.11 第 1 步点名要补的那一种：`DataTable.columns`、
+  /// `Stepper.steps`、`NavigationBar.destinations` 的构造参数都是 `List`，
+  /// 没有它就只能把这些控件写成「一个属性一个字段」的畸形物料。
+  ///
+  /// 元素类型由 [FidePropSpec.items] 声明，目前只支持 `string`：元素是
+  /// widget 或 map 时需要把生成逻辑拆成十几个分支，等真用到再加。
+  list;
+
+  /// 解析 spec.yaml 里的 `type` 写法。无法识别返回 `null`。
+  ///
+  /// 去连字符让 `token-ref` / `tokenRef` 共用一条路径（手册 §6.3）。
+  /// `enum` 必须单独认：枚举值名是 `enumeration`，而 spec.yaml 的规范写法是
+  /// `type: enum`。少了这个别名，`overflow` 这类属性会被**静默丢掉**——
+  /// 属性面板少一个控件、生成器少一个分支，且没有任何报错。
   static FidePropType? parse(String raw) {
-    final normalized = raw.replaceAll('-', '');
+    final normalized = raw.replaceAll('-', '').toLowerCase();
+    if (normalized == 'enum') return enumeration;
     for (final t in values) {
-      if (t.name.toLowerCase() == normalized.toLowerCase()) return t;
+      if (t.name.toLowerCase() == normalized) return t;
     }
     return null;
   }
@@ -80,6 +97,7 @@ final class FidePropSpec {
     this.min,
     this.max,
     this.values = const [],
+    this.items,
   });
 
   /// 属性名，就是 Dart 构造参数的具名参数名。
@@ -104,6 +122,9 @@ final class FidePropSpec {
 
   /// 枚举型的合法取值。
   final List<String> values;
+
+  /// `list` 型属性的元素类型；其他类型恒为 `null`。
+  final FidePropType? items;
 }
 
 /// 响应式能力声明。

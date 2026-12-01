@@ -1,0 +1,29 @@
+# 表单下拉物料。
+#
+# 与 `ntars.dropdown_button` 的差别是有边框与浮动标签（表单里的视觉要求）。
+# 同样不生成 `validator`：回调表达不了。
+id: ntars.dropdown_button_form_field
+version: 1.0.0
+widget: DropdownButtonFormField
+slots: []
+props:
+  # 候选项文字。value 必须落在其中，生成器会校验。
+  items:
+    type: list
+    items: string
+    required: true
+    group: content
+  # 当前选中项。
+  value:
+    type: string
+  # 浮动标签。
+  label:
+    type: string
+
+responsive:
+  ownsLayout: false
+  minWidth: 160
+
+a11y:
+  role: select
+  identifierStrategy: auto

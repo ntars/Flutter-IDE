@@ -95,7 +95,12 @@ class _ConflictCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(conflict.path, style: fideText(12, weight: 500, color: FideColors.ink)),
+        // 节点 · 档位 · 路径三件套缺一不可：只说路径会让人以为这个决定
+        // 管了四档，实际上每档可以各留各的取舍。
+        Text(
+          '${conflict.nodeId} · ${conflict.breakpoint} · ${conflict.path}',
+          style: fideText(12, weight: 500, color: FideColors.ink),
+        ),
         const SizedBox(height: FideGap.x3),
         Row(
           children: [

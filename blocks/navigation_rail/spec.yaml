@@ -1,0 +1,30 @@
+# 侧边导航栏物料（宽屏用）。
+#
+# 与 `NavigationBar` 是两个不同的类，产物形状不同（`NavigationRailDestination`
+# 用 `label: Text(...)` 而不是字符串），所以是两个物料。
+id: ntars.navigation_rail
+version: 1.0.0
+widget: NavigationRail
+slots: []
+props:
+  # 每项的文字。
+  destinations:
+    type: list
+    items: string
+    required: true
+    group: content
+  # 选中项下标。
+  selectedIndex:
+    type: int
+    min: 0
+    max: 15
+    default: 0
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 80
+
+a11y:
+  role: navigation
+  identifierStrategy: auto

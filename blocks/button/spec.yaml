@@ -1,8 +1,11 @@
-# 按钮物料。
+# 主按钮物料（FilledButton）。
 #
-# 与 text 的差别不只是多了 onTap：按钮有「重要性」这一维度（filled /
-# outlined / text），而重要性直接决定它窄屏折叠时的优先级顺序。
-# 所以 variant 归到 behavior 组，不是 appearance——它表达的是语义分量。
+# 原来这里有一个 `variant: filled | outlined | text` 开关，已拆成四个独立
+# 物料（`filled` / `elevated_button` / `outlined_button` / `text_button`）。
+# 原因：60 个控件的验收是「逐个类名可核对」（R-FID-23），而一个物料只能
+# 声明一个 `widget:`——开关式物料会让计数永远停在 60 以下。
+#
+# 这个物料代表页面上的**主行动**：一个页面通常只有一个 filled 按钮。
 id: ntars.button
 version: 1.0.0
 widget: FilledButton
@@ -13,13 +16,6 @@ props:
     type: string
     required: true
     group: content
-  # 重要性档位。默认 filled：
-  # 一个页面通常只有一个主行动，若默认成 text 会让人到处都选 filled。
-  variant:
-    type: enum
-    values: [filled, outlined, text]
-    default: filled
-    group: behavior
   # 是否可用。禁用是状态不是样式，因此归 behavior。
   enabled:
     type: bool

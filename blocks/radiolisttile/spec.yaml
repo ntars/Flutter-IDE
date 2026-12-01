@@ -1,0 +1,39 @@
+# 带文字的单选项物料。
+#
+# 与 `ntars.radio` 同一套 value/groupValue 语义，多出整行可点区域。
+id: ntars.radiolisttile
+version: 1.0.0
+widget: RadioListTile
+slots: []
+props:
+  # 主标题。
+  title:
+    type: string
+    required: true
+    group: content
+  # 副标题。留空不生成。
+  subtitle:
+    type: string
+  # 本项代表的值。
+  value:
+    type: bool
+    default: true
+    group: content
+  # 当前组的选中值。
+  groupValue:
+    type: bool
+    default: false
+    group: content
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 200
+
+a11y:
+  role: radio
+  identifierStrategy: auto

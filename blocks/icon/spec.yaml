@@ -1,0 +1,36 @@
+# 图标物料。
+#
+# `Icons.xxx` 里的 `xxx` 必须是真实存在的标识符，否则生成出来的 Dart 编不过。
+# 所以 `name` 做成 enum，候选值写死在下面——这是**唯一一份白名单**：
+# `packages/ide_core/lib/src/codegen/emitters.dart` 的 `fideIconNames` 与它
+# 逐项相等，由 `icon_names_test.dart` 守住，防止两处漂移。
+#
+# 为什么不像 Image 那样走任意字面量：Image 的路径给错了只是运行时缺图，
+# 图标名给错了是整个文件编译失败。代价不对等，所以一个收紧、一个放开。
+id: ntars.icon
+version: 1.0.0
+widget: Icon
+slots: []
+props:
+  # 图标名，取自 Material 图标的常用子集。
+  name:
+    type: enum
+    required: true
+    values: [home, settings, search, person, favorite, add, close, check, arrow_back, arrow_forward, more_horiz, menu, notifications, delete, edit, info]
+    group: content
+  # 尺寸。走字号令牌，与文字同尺度对齐。
+  size:
+    type: token-ref
+    group: appearance
+  # 无障碍标签。纯装饰图标留空，语义图标必填。
+  semanticLabel:
+    type: string
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 16
+
+a11y:
+  role: image
+  identifierStrategy: auto

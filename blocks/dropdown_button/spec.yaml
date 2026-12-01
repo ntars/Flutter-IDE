@@ -1,0 +1,31 @@
+# 下拉选择物料。
+#
+# `value` 必须出现在 `items` 里：Flutter 对「value 不在 items 中」是断言崩溃，
+# 而画布上看不出来——所以在生成阶段就报错，并指出哪个值不在候选里。
+id: ntars.dropdown_button
+version: 1.0.0
+widget: DropdownButton
+slots: []
+props:
+  # 候选项文字。value 必须落在其中，生成器会校验。
+  items:
+    type: list
+    items: string
+    required: true
+    group: content
+  # 当前选中项。留空则生成无选中态的下拉。
+  value:
+    type: string
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 120
+
+a11y:
+  role: select
+  identifierStrategy: auto

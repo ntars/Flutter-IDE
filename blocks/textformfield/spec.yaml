@@ -1,0 +1,41 @@
+# 表单文本输入物料。
+#
+# 与 `TextFormField` 的原生能力相比，这里**不生成 `validator`**：它是回调，
+# 物料协议表达不了。为空闭包编一个「永远通过」的校验器比不生成更糟——它会
+# 让表单看起来有校验，实际什么都没查。
+#
+# 所以这个物料只负责外观 + `initialValue`（静态字符串，可表达）。
+id: ntars.textformfield
+version: 1.0.0
+widget: TextFormField
+slots: []
+props:
+  # 占位提示。
+  hint:
+    type: string
+  # 浮动标签。
+  label:
+    type: string
+  # 初始值。静态字符串，可表达。
+  initialValue:
+    type: string
+  # 是否隐藏输入内容。
+  obscure:
+    type: bool
+    default: false
+    group: behavior
+  # 最大行数。
+  maxLines:
+    type: int
+    min: 1
+    max: 10
+    default: 1
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 160
+
+a11y:
+  role: textField
+  identifierStrategy: auto

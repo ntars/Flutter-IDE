@@ -1,0 +1,23 @@
+# 层叠容器物料。
+#
+# 唯一一个「子节点互相重叠」的容器。它出现在 P1 是因为徽标、头像叠加、
+# 加载遮罩这三种常见形态都必须靠层叠实现，用行列拼不出来。
+id: ntars.stack
+version: 1.0.0
+widget: Stack
+slots: [children]
+props:
+  # 未被约束的子节点按哪个角对齐。
+  alignment:
+    type: enum
+    values: [topLeft, topCenter, topRight, centerLeft, center, centerRight, bottomLeft, bottomCenter, bottomRight]
+    default: topLeft
+    group: appearance
+
+responsive:
+  ownsLayout: false
+  minWidth: 1
+
+a11y:
+  role: group
+  identifierStrategy: auto

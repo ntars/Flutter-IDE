@@ -1,0 +1,38 @@
+# 标签物料。
+#
+# `Chip` 的 `onDeleted` 是回调，物料协议只表达值不表达函数，所以这里**不生成**
+# 删除按钮：生成了一个点了没反应的删除叉，比没有更糟。要可删的标签，等回调
+# 通道（与 `Autocomplete.optionsBuilder` 同一个欠账）落地再说。
+id: ntars.chip
+version: 1.0.0
+widget: Chip
+slots: []
+props:
+  # 标签文字。
+  label:
+    type: string
+    required: true
+    group: content
+  # 左侧小图标。取值同 `ntars.icon` 的白名单。
+  avatarIcon:
+    type: enum
+    values: [home, settings, search, person, favorite, add, close, check, arrow_back, arrow_forward, more_horiz, menu, notifications, delete, edit, info]
+    group: content
+  # 是否呈现选中态（底色变化）。
+  selected:
+    type: bool
+    default: false
+    group: behavior
+  # 是否可交互。false 时呈现禁用态。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 48
+
+a11y:
+  role: chip
+  identifierStrategy: auto

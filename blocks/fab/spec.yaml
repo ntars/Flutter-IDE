@@ -1,0 +1,32 @@
+# 悬浮操作按钮物料。
+#
+# 有 `label` 时生成 `FloatingActionButton.extended`（图标 + 文字），没有时
+# 生成普通形态（只有图标）。这是同一个控件的两种官方形态，不是两个物料。
+id: ntars.fab
+version: 1.0.0
+widget: FloatingActionButton
+slots: []
+props:
+  # 图标名。取值同 `ntars.icon` 的白名单。
+  icon:
+    type: enum
+    required: true
+    values: [home, settings, search, person, favorite, add, close, check, arrow_back, arrow_forward, more_horiz, menu, notifications, delete, edit, info]
+    group: content
+  # 展开形态的文字。留空则只有图标。
+  label:
+    type: string
+    group: content
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 56
+
+a11y:
+  role: button
+  identifierStrategy: auto

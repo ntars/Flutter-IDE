@@ -7,16 +7,36 @@
 
 import 'dart:io';
 
-import 'package:fide_core/fide_core.dart';
 import 'package:fide_design/fide_design.dart';
 import 'package:fide_material_sdk/fide_material_sdk.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+/// 仓库根：从当前目录向上找含 `VERSION` 与 `packages/cli/bin/fide.dart` 的目录。
+///
+/// 不能直接用 `Directory.current`：手册 §3.2 的门禁要求在包目录里跑
+/// `dart test`，此时 cwd 是 `packages/cli`，用它拼出来的
+/// `packages/cli/templates/starter_app` 根本不存在（历史失败即此）。
+String _repoRoot() {
+  var dir = Directory.current.absolute;
+  while (true) {
+    final hasVersion = File(p.join(dir.path, 'VERSION')).existsSync();
+    final hasCli = File(
+      p.join(dir.path, 'packages', 'cli', 'bin', 'fide.dart'),
+    ).existsSync();
+    if (hasVersion && hasCli) return dir.path;
+    final parent = dir.parent;
+    if (parent.path == dir.path) {
+      throw StateError('找不到仓库根（向上直到 ${dir.path} 仍无 VERSION）。');
+    }
+    dir = parent;
+  }
+}
+
 /// 从仓库根模板目录复制 starter_app 到临时目录，返回临时路径。
 String _copyStarterApp() {
   final source = Directory(
-    p.join(Directory.current.path, 'templates', 'starter_app'),
+    p.join(_repoRoot(), 'templates', 'starter_app'),
   );
   final temp = Directory.systemTemp.createTempSync('fide-cli-golden-');
 
@@ -49,7 +69,7 @@ void main() {
           'dart',
           [
             'run',
-            p.join('packages', 'cli', 'bin', 'fide.dart'),
+            p.join(_repoRoot(), 'packages', 'cli', 'bin', 'fide.dart'),
             'validate',
             '--project',
             root,
@@ -93,7 +113,7 @@ page:
             'dart',
             [
               'run',
-              p.join('packages', 'cli', 'bin', 'fide.dart'),
+              p.join(_repoRoot(), 'packages', 'cli', 'bin', 'fide.dart'),
               'validate',
               '--project',
               root,
@@ -126,7 +146,7 @@ page:
         'dart',
         [
           'run',
-          p.join('packages', 'cli', 'bin', 'fide.dart'),
+          p.join(_repoRoot(), 'packages', 'cli', 'bin', 'fide.dart'),
           'blocks',
           '--project',
           root,
@@ -176,7 +196,7 @@ page:
           'dart',
           [
             'run',
-            p.join('packages', 'cli', 'bin', 'fide.dart'),
+            p.join(_repoRoot(), 'packages', 'cli', 'bin', 'fide.dart'),
             'build',
             '--project',
             root,
@@ -219,7 +239,7 @@ page:
           'dart',
           [
             'run',
-            p.join('packages', 'cli', 'bin', 'fide.dart'),
+            p.join(_repoRoot(), 'packages', 'cli', 'bin', 'fide.dart'),
             'build',
             '--project',
             root,
@@ -285,7 +305,7 @@ page:
             'dart',
             [
               'run',
-              p.join('packages', 'cli', 'bin', 'fide.dart'),
+              p.join(_repoRoot(), 'packages', 'cli', 'bin', 'fide.dart'),
               'build',
               '--project',
               root,
@@ -314,7 +334,7 @@ page:
 
           if (File(generatedFile).existsSync()) {
             final originalGenerated = File(
-              p.join('templates', 'starter_app', 'lib', 'generated', 'home.page.dart'),
+              p.join(_repoRoot(), 'templates', 'starter_app', 'lib', 'generated', 'home.page.dart'),
             ).readAsStringSync();
 
             expect(
@@ -340,7 +360,7 @@ page:
           'dart',
           [
             'run',
-            p.join('packages', 'cli', 'bin', 'fide.dart'),
+            p.join(_repoRoot(), 'packages', 'cli', 'bin', 'fide.dart'),
             'validate',
             '--project',
             temp.path,
@@ -377,7 +397,7 @@ page:
           'dart',
           [
             'run',
-            p.join('packages', 'cli', 'bin', 'fide.dart'),
+            p.join(_repoRoot(), 'packages', 'cli', 'bin', 'fide.dart'),
             'blocks',
             '--project',
             root,
@@ -397,5 +417,83 @@ page:
         );
       },
     );
+  });
+
+  group('图片资源检查（§6.11.1 代价 3）', () {
+    /// 把 starter_app 的首页换成只含一个 Image 节点，路径由调用方给。
+    String projectWithImage(String path) {
+      final root = _copyStarterApp();
+      final intentFile = p.join(root, 'design', 'intents', 'home.intent.yaml');
+      File(intentFile).writeAsStringSync('''version: 1
+
+page:
+  id: home
+  route: /
+  priority: 1
+  role: landing
+
+  sections:
+    - id: hero
+      kind: container
+      foldTo: none
+      layout: { dir: column, gap: 16 }
+      children:
+        - id: hero.hero
+          kind: leaf
+          widget: ntars.image
+          foldTo: none
+          props: { path: $path, fit: cover }
+''');
+      return root;
+    }
+
+    test('缺图报 warning 但退出码仍是 0', () {
+      final root = projectWithImage('assets/missing.png');
+      addTearDown(() => Directory(root).deleteSync(recursive: true));
+
+      final result = Process.runSync(
+        'dart',
+        [
+          'run',
+          p.join(_repoRoot(), 'packages', 'cli', 'bin', 'fide.dart'),
+          'validate',
+          '--blocks',
+          p.join(_repoRoot(), 'blocks'),
+          '--project',
+          root,
+        ],
+      );
+
+      expect(result.exitCode, 0, reason: 'warning 不阻断：${result.stdout}');
+      expect(result.stdout.toString(), contains('图片资源不存在：assets/missing.png'));
+      expect(result.stdout.toString(), contains('image-asset-exists'));
+    });
+
+    test('文件真的存在时不再报', () {
+      final root = projectWithImage('assets/present.png');
+      addTearDown(() => Directory(root).deleteSync(recursive: true));
+      File(p.join(root, 'assets', 'present.png'))
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync(const [0x89, 0x50, 0x4E, 0x47]);
+
+      final result = Process.runSync(
+        'dart',
+        [
+          'run',
+          p.join(_repoRoot(), 'packages', 'cli', 'bin', 'fide.dart'),
+          'validate',
+          '--blocks',
+          p.join(_repoRoot(), 'blocks'),
+          '--project',
+          root,
+        ],
+      );
+
+      expect(
+        result.stdout.toString().contains('图片资源不存在'),
+        isFalse,
+        reason: '文件存在时不该报警：${result.stdout}',
+      );
+    });
   });
 }

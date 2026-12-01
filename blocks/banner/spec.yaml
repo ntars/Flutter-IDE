@@ -1,0 +1,30 @@
+# 页面级横幅物料。
+#
+# 手册表里写的是 `Banner`，Flutter 的实际类名是 `MaterialBanner`（`Banner`
+# 是调试用的红色斜条，不是这个）。按实际类名生成，物料 id 保持 `ntars.banner`。
+#
+# `actions` 至少一个：`MaterialBanner` 要求非空，生成空列表会编译过但运行时
+# 断言失败。所以总是给一个关闭按钮。
+id: ntars.banner
+version: 1.0.0
+widget: MaterialBanner
+slots: []
+props:
+  # 横幅文字。
+  message:
+    type: string
+    required: true
+    group: content
+  # 动作按钮文字。
+  actionLabel:
+    type: string
+    default: '知道了'
+    group: content
+
+responsive:
+  ownsLayout: false
+  minWidth: 320
+
+a11y:
+  role: alert
+  identifierStrategy: auto

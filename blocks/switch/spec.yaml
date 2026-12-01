@@ -1,0 +1,27 @@
+# 开关物料。
+#
+# `value` 静态、`onChanged` 空闭包，理由同 `ntars.checkbox`：没有回调的
+# `Switch` 是禁用态，画布上看起来像坏了。
+id: ntars.switch
+version: 1.0.0
+widget: Switch
+slots: []
+props:
+  # 是否打开。
+  value:
+    type: bool
+    default: false
+    group: content
+  # 是否可用。
+  enabled:
+    type: bool
+    default: true
+    group: behavior
+
+responsive:
+  ownsLayout: false
+  minWidth: 48
+
+a11y:
+  role: switch
+  identifierStrategy: auto
