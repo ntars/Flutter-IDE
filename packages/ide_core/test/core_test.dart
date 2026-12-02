@@ -351,6 +351,132 @@ void main() {
       final diagnostics = FideValidator.standard(blocks: registry).validate(page);
       expect(_tokenHits(diagnostics), isEmpty);
     });
+
+    // T-M1-01 补充：priority-range 规则（§6.12 表格第 4 条）
+    group('priority-range', () {
+      test('priority 超出 [0, 4] 报 error', () {
+        final page = _page([
+          const FideNode(
+            id: 'overflow',
+            kind: FideNodeKind.container,
+            layout: FideLayout(dir: FideLayoutDir.column),
+            foldTo: FideFoldTo.none,
+            priority: 999,
+          ),
+        ]);
+
+        final diagnostics = FideValidator.standard().validate(page);
+        final hits = diagnostics.where((d) => d.rule == 'priority-range').toList();
+        expect(hits, hasLength(1));
+        expect(
+          hits.single.message,
+          contains('priority'),
+          reason: '超出定义域的 priority 必须被拦截',
+        );
+      });
+
+      test('priority = -1 报 error', () {
+        final page = _page([
+          const FideNode(
+            id: 'negative',
+            kind: FideNodeKind.container,
+            layout: FideLayout(dir: FideLayoutDir.column),
+            foldTo: FideFoldTo.none,
+            priority: -1,
+          ),
+        ]);
+
+        final diagnostics = FideValidator.standard().validate(page);
+        final hits = diagnostics.where((d) => d.rule == 'priority-range').toList();
+        expect(hits, hasLength(1));
+      });
+
+      test('priority 在 [1, 3] 内不报', () {
+        for (final p in [1, 2, 3]) {
+          final page = _page([
+            FideNode(
+              id: 'ok',
+              kind: FideNodeKind.container,
+              layout: FideLayout(dir: FideLayoutDir.column),
+              foldTo: FideFoldTo.none,
+              priority: p,
+            ),
+          ]);
+
+          final diagnostics = FideValidator.standard().validate(page);
+          expect(
+            diagnostics.where((d) => d.rule == 'priority-range'),
+            isEmpty,
+            reason: 'priority=$p 应在合法范围内',
+          );
+        }
+      });
+    });
+
+    // T-M1-01 补充：container-has-children 规则（§6.12 表格第 7 条，warning 级）
+    group('container-has-children', () {
+      test('容器没有子节点报 warning（非阻断）', () {
+        final page = _page([
+          const FideNode(
+            id: 'empty-box',
+            kind: FideNodeKind.container,
+            layout: FideLayout(dir: FideLayoutDir.column),
+            foldTo: FideFoldTo.none,
+          ),
+        ]);
+
+        final diagnostics = FideValidator.standard().validate(page);
+        final hits = diagnostics.where((d) => d.rule == 'container-has-children').toList();
+        expect(hits, hasLength(1));
+        expect(
+          hits.single.severity.blocks,
+          isFalse,
+          reason: 'container-has-children 是 warning，不阻断 codegen',
+        );
+      });
+
+      test('容器有子节点不报', () {
+        final page = _page([
+          FideNode(
+            id: 'box',
+            kind: FideNodeKind.container,
+            layout: FideLayout(dir: FideLayoutDir.column),
+            foldTo: FideFoldTo.none,
+            children: [
+              const FideNode(
+                id: 'box.child',
+                kind: FideNodeKind.leaf,
+                widget: 'ntars.text',
+                foldTo: FideFoldTo.none,
+              ),
+            ],
+          ),
+        ]);
+
+        final diagnostics = FideValidator.standard().validate(page);
+        expect(
+          diagnostics.where((d) => d.rule == 'container-has-children'),
+          isEmpty,
+        );
+      });
+
+      test('叶子节点不检查 children 规则', () {
+        final page = _page([
+          const FideNode(
+            id: 'leaf',
+            kind: FideNodeKind.leaf,
+            widget: 'ntars.text',
+            foldTo: FideFoldTo.none,
+          ),
+        ]);
+
+        final diagnostics = FideValidator.standard().validate(page);
+        expect(
+          diagnostics.where((d) => d.rule == 'container-has-children'),
+          isEmpty,
+        );
+      });
+    });
   });
 
   group('base + delta 合成', () {
