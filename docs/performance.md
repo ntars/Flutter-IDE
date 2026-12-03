@@ -6,10 +6,10 @@
 
 | 指标 | 预算值 | 测量方式 | 当前实测 |
 |------|--------|----------|----------|
-| 生成时间（4档） | ≤ 200ms | `time fide build templates/starter_app` | 待测 |
-| 产物大小（4档） | ≤ 20KB | `du -sb templates/starter_app/lib/generated` | 待测 |
-| 启动时间（macOS Release） | ≤ 500ms | `time open dist/Fide.app` | 待测 |
-| 面板渲染帧率 | ≥ 55fps | Flutter DevTools Frame Rate | 待测 |
+| 生成时间（4档） | ≤ 200ms | `time fide build templates/starter_app` | 未测 |
+| 产物大小（4档） | ≤ 20KB | `du -sb templates/starter_app/lib/generated` | 未测 |
+| 启动时间（macOS Release） | ≤ 500ms | `time open dist/Fide.app` | 未测 |
+| 面板渲染帧率 | ≥ 55fps | Flutter DevTools Frame Rate | 未测 |
 
 ## 15.2 测量方法
 
@@ -35,7 +35,7 @@ time open dist/Fide.app
 
 | 版本 | 生成时间 | 产物大小 | 启动时间 | 帧率 |
 |------|----------|----------|----------|------|
-| 0.2.0 | 待测 | 待测 | 待测 | 待测 |
+| 0.2.0 | 未测 | 未测 | 未测 | 未测 |
 
 ## 15.4 预算违反处理
 
@@ -47,4 +47,4 @@ time open dist/Fide.app
 
 ## 15.5 自动化
 
-`tools/benchmark.dart` 自动测量生成时间与产物大小，CI 中集成。
+`tools/benchmark.dart` 用于本地测量生成时间与产物大小。当前未接入 CI；八项指标形成可复核实测前，本页不得写「CI 已集成」或给出推测值。

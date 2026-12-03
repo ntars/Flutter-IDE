@@ -29,7 +29,7 @@
 | 项 | 内容 |
 |---|---|
 | 版本 | 0.2.0 |
-| 状态 | 产品可用：CLI 校验/生成、桌面端项目文件树/多标签文本编辑/输出面板/快捷操作/撤销保存闭环、画布与大纲拖拽、属性编辑、VM 点选与热重载、macOS DMG/ZIP 可分发，Windows/Linux Release 入口与 CI 产物齐备 |
+| 状态 | 产品可用：CLI 校验/生成、桌面端项目文件树/多标签文本编辑/输出面板/快捷操作/撤销保存闭环、画布与大纲拖拽、属性编辑、VM 点选与热重载、macOS DMG/ZIP 可分发，Windows/Linux Release 入口与 CI 产物齐备；静态分析基线为 22 info / 0 warning / 0 error |
 | 仓库 | <https://github.com/ntars/Flutter-IDE> |
 | 许可 | Apache-2.0 / MIT（按目录分层） |
 
@@ -82,7 +82,7 @@
 | 画布内嵌 | 桌面端显示真实节点的源码投影预览，运行时点选走 VM Service | 明确标注「源码预览 · 未连接 VM」，不冒充运行时截图 |
 | 仅桌面端可用 | 无 Web / 移动端 IDE | 生成产物本身跨端，工具限桌面 |
 | 物料库仅 3 类 | text / button / card | 第三方可按 `material_sdk` 写物料，不改引擎 |
-| 无性能数据 | 未做基准测试 | 路线图补基准，不给估算数字 |
+| 无发布级性能数据 | 基准文档与脚本草稿已有，八项指标未收口 | 不对未提供实测的指标给估算数字 |
 
 ---
 
@@ -92,10 +92,10 @@
 |---|---|---|
 | 画布预览与拖拽 | 切换断点胶囊、拖拽节点到容器、点 + 添加物料 | 显示真实节点的源码投影（明确标注非运行时截帧）；拖拽改 children 顺序，保存后写入 intent YAML |
 | 属性编辑 | 在属性面板改值 | 写入覆盖层 delta，`nodeId/breakpoint/path` 单键定位 |
-| 意图校验 | 保存或 CI 调用 `fide validate` | 六条硬规则：叶子无布局权、`foldTo` 必填、id 唯一、priority 范围、物料已注册、令牌存在（后两条都读物料协议） |
+| 意图校验 | 保存或 CI 调用 `fide validate` | 七条规则：叶子无布局权、`foldTo` 必填、id 唯一、priority 范围、`container-has-children`（warning）、物料已注册、令牌存在（后两条读物料协议） |
 | 物料检查 | 调用 `fide blocks` | 列出物料库并从 `spec.yaml` 解析七种属性类型 |
 | 代码生成 | `fide build` | 生成四档 LayoutBuilder 产物，`产物 = base + delta` |
-| 同步率统计 | 打开同步率面板 | 按 auto / patch / orphan 三态统计 |
+| 同步率统计 | 打开同步率面板 | 按 auto / patch / orphan 三态模型展示；当前 orphan 差集未实现，计数恒为 0 并须显式标注 |
 | 桌面编辑闭环 | 属性面板改值 / 冲突面板仲裁 / 工具条保存 | 属性写入 `design/deltas/<page>.delta.yaml`，画布/大纲拖拽与物料新增写入 `design/intents/<page>.intent.yaml`，重新打开仍生效 |
 | IDE 工作区 | 工具条文件夹按钮 → 项目文件树 → 点击 intent / delta / Dart / Markdown | 相对路径多标签打开；编辑后 `Cmd/Ctrl+S` 保存，撤销/重做闭环由状态层快照保证 |
 | 输出与问题面板 | 保存 / 校验 / 生成自检后查看底部区域 | 状态动作写入输出日志；校验结果进入问题面板并保留阻断诊断 |
@@ -123,7 +123,7 @@
 
 ### 4.5 三态同步
 
-多数工具只有「同步 / 独立」二态，这里需要三态：auto（跟随 base）、patch（人工覆盖）、orphan（源组件已删除，待处理）。
+多数工具只有「同步 / 独立」二态，这里定义了三态：auto（跟随 base）、patch（人工覆盖）、orphan（源组件已删除，待处理）。当前代码只产出 auto / patch；orphan 差集尚未实现，面板计数恒为 0，不能当作已落地能力。
 
 ---
 
@@ -154,7 +154,7 @@
 
 **为什么锁 formatter 版本。** `dart_style` 3.7 的 tall-style 与 2.x 输出不兼容，同一份代码在两个版本下 diff 是整文件级别。除三条格式纪律外必须锁定 formatter 版本并写进锁文件，否则 CI 与本地互相覆盖。
 
-**为什么 UI 层收在单一出口。** Flutter 3.50 已把 `package:flutter/material.dart` 标记为 deprecated（建议 `package:material_ui`）。骨架阶段保留前者（生态文档全部按它写），但全部界面文件只从 `packages/ide_app/lib/app/ui.dart` 一处引入——将来切换只改一行 export。这条 deprecated 提示不屏蔽。
+**为什么 UI 层收在单一出口。** Flutter 3.50 已把 `package:flutter/material.dart` 标记为 deprecated（建议 `package:material_ui`）。当前保留前者（生态文档全部按它写），但全部界面文件只从 `packages/ide_app/lib/app/ui.dart` 一处引入——将来切换只改一行 export。这条 deprecated 提示不屏蔽。
 
 **为什么断点只认容器宽度。** `classify()` 的入参是 `LayoutBuilder` 的 `constraints.maxWidth`，不是屏幕宽度。组件只看自己被分到多宽，搬到侧栏、搬到底部栏都自动对。参数名就叫 `containerWidth`，不给屏幕宽度留别名。
 
@@ -305,13 +305,14 @@ Flutter-IDE/
 
 ## 十二、性能表现
 
-**未做基准测试**，因此不给出帧率、生成耗时或内存数字。骨架阶段的已知事实：
+**尚无发布级基准数据**，因此不给出帧率、生成耗时或内存数字。已有 `docs/performance.md` 与基准脚本草稿，但八项指标尚未形成可复核的实测台账。当前可核对的事实：
 
 | 项 | 现状 |
 |---|---|
 | 生成确定性 | `build --check` 与内核测试双重验证同输入两次生成逐字节一致 |
-| 校验性能 | 六条规则为纯静态检查，不涉及渲染 |
+| 校验性能 | 七条规则为纯静态检查，不涉及渲染 |
 | 桌面外壳 | 五面板读取模板项目真实 intent / delta / 诊断 / 指标 |
+| 代码规模 | **12610 行 / 51 个 Dart 文件**（含测试）；纯 `src` 口径 **8487 行**；11 个测试文件、99 处 `test` / `testWidgets` 调用 |
 
 路线图包含基准测试项；在此之前任何性能数字都属推测，不写入文档。
 
@@ -347,12 +348,13 @@ Flutter-IDE/
 |---|---|---|
 | design（令牌 + 断点） | 完成 | 47 条令牌、4 档断点，校验器据此判 token-ref |
 | material_sdk | 完成 | 协议七种属性类型；`spec.yaml` 解析已实现 |
-| ide_core 校验器 | 完成 | 叶子无布局权 / foldTo 必填 / id 唯一 / priority 范围 / 物料已注册 / 令牌存在 |
+| ide_core 校验器 | 完成 | 七条规则：叶子无布局权 / foldTo 必填 / id 唯一 / priority 范围 / container-has-children（warning）/ 物料已注册 / 令牌存在 |
 | ide_core base+delta 合成 | 完成 | `FideCodegen.resolve`：delta 无条件优先，两侧值都留给冲突面板 |
 | ide_core 覆盖层读写 | 完成 | `FideDelta.parse` / `toYaml` 严格互逆：嵌套 YAML ↔ 扁平 `nodeId/档位/路径` 单键；非法档位名、缺 page、路径含斜杠都在解析期报中文错 |
 | ide_core codegen | 完成 | 四档生成 + delta 合成 + 官方物料 emitter；3 例端到端测试 |
 | ide_core ast_writer | 定位与写回完成 | `locateByIdentifier` 命中 `Semantics(identifier:)` 的 `child:` 区间；`replaceNodeArgument` 只替换目标节点的命名参数并做语法自检；多重匹配与语法错返回诊断不写回 |
 | ide_core vm_bridge | 可用 | Inspector 选中事件、运行时诊断读取、热重载；桌面工具条可连接/断开/重连并订阅选中事件 |
+| ide_core metrics | 部分完成 | auto / patch 由值派生；orphan 枚举与面板渲染存在，但「delta 键集合 − base 节点集合」差集未实现，计数恒为 0 |
 | cli | validate / blocks / build 可用 | build 支持写盘、`--check` 确定性检查与写盘前 AST 语法自检；语法或稳定性问题退出码 70 |
 | ide_app | 五面板 + 编辑闭环 | 大纲 / 属性 / 冲突 / 同步率从 intent + delta 派生；属性编辑、冲突仲裁、保存、校验、断点切换可用；画布与大纲均可拖拽/点选，保存写入 intent + delta；顶部 VM 控件支持连接、断开、热重载 |
 
@@ -361,27 +363,25 @@ Flutter-IDE/
 | 功能 | 原因 | 计划状态 |
 |---|---|---|
 | 运行时画布嵌入 | 需要平台视图/截帧实测，当前用来源明确的源码投影预览 | 未排期 |
-| 信息架构迁移 | 必须由人声明，不做自动推断 | 未排期 |
-| 基准测试 | 需 codegen 完成才有意义 | 计划中 |
+| orphan 差集计算 | `origin` getter 只有 auto / patch 两分支，源节点删除后 delta 不会转成 orphan | M1 欠账，见手册 §6.7 |
+| 完整性能基线 | 基准文档与脚本草稿已有，八项指标尚未形成可复核实测 | 进行中 |
 
 当前实现不存在标为「待完善」的核心链路；后续增强在路线图中单独列出。
 
-### 15.3 静态检查现存 23 条诊断
+当前实现不存在标为「待完善」的核心链路；后续增强在路线图中单独列出。
 
-`dart analyze` 当前输出 **23 条**（2 warning + 21 info），CI 因此为红。逐条如实记下，不修饰：
+### 15.3 静态检查基线
 
-| 类别 | 条数 | 位置 | 说明 |
-|---|---|---|---|
-| `unused_import` | 2 | `packages/cli/test/cli_golden_test.dart:10`、`packages/ide_core/test/debug_golden_test.dart:2-3` | 测试文件里 import 了 `fide_core` / `fide_design` / `fide_material_sdk` 却未使用。**只有 warning 会让 `dart analyze` 以退出码 2 失败**，info 不会 —— 故红的是这一条，不是那 21 条 |
-| `deprecated_member_use` | 7 | `ide_app` 五个面板与 `app_golden_test` | `package:flutter/material.dart` 自 Flutter 3.47 起标记弃用，官方改为 `package:material_ui/material_ui.dart`。这是上游迁移，不是本项目写错 |
-| `use_key_in_widget_constructors` | 6 | `debugger_panel` / `git_panel` / `lightbulb_panel` / `search_panel` / `terminal_panel` | 公开 Widget 构造函数缺命名 `key` 参数 |
-| `prefer_const_constructors` / `prefer_const_declarations` | 6 | `ide_core/test/core_test.dart`、`debug_golden_test.dart` | 可用 `const` 的构造与变量 |
-| `no_leading_underscores_for_local_identifiers` | 1 | `core_test.dart:1201` | 局部变量 `_goldenIntent` 带下划线前缀 |
-| `dangling_library_doc_comments` | 1 | `tools/sync_version.dart:1` | 库级文档注释后缺 `library` 指令 |
+`dart analyze packages` 的发布基线为 **22 条诊断，0 error / 0 warning，全部为 info**。判据按手册执行：**0 error 且 0 warning**，info 不作为阻断项；不要把「退出码 0」写成判据，因为 info 也会让 analyzer 返回非零。
 
-**为什么不改代码**：`deprecated_member_use` 那 7 条要动 `material_ui` 依赖与五个面板的 import，属跨包迁移；其余 16 条是测试文件与 Widget 签名的写法。这 23 条都在 `dart analyze` 的默认严格度下成立，与功能正确性无关 —— 但它们让 CI 长期为红，而**长期红的 CI 等于没有 CI**：真出问题那天没人会去看。
+| 类别 | 基线说明 |
+|---|---|
+| `deprecated_member_use` | `package:flutter/material.dart` 在新版 Flutter 中标记弃用；经 `packages/ide_app/lib/app/ui.dart` 单一出口隔离，不屏蔽提示 |
+| `prefer_const_constructors` / `prefer_const_declarations` | 可用 `const` 的构造与变量，属风格级 info |
+| `dangling_library_doc_comments` | 库级文档注释缺 `library` 指令 |
+| `non_constant_identifier_names` / `no_leading_underscores_for_local_identifiers` | 命名风格级 info |
 
-**优先级**：先删 2 处 `unused_import`（一行删除，CI 立刻转绿），再清 6+6+2 条 info，最后单独一轮做 `material_ui` 迁移。修完本节连同 16 章「`dart analyze` 零问题」那句一并删除 —— 那句话在 0.2.0 写下时成立，现在不成立。
+工作区若包含未提交改动，`dart analyze` 可能额外出现 warning；这不是发布基线。门禁以手册基线为准：零 error、零 warning，info 逐条记录但不阻断。
 
 ---
 
@@ -401,7 +401,7 @@ Flutter-IDE/
 - 新增：macOS release 构建脚本（`scripts/release_macos.sh`），产出 ZIP + DMG；发布/验收文档与写回自动化测试。
 - 变更：starter_app 直接消费生成产物，模板运行态与生成产物不再分叉。
 - 新增：IDE 工作区（项目文件树、文本多标签、输出/问题面板）、保存/撤销/重做闭环、快捷键与三平台 CI 产物入口。
-- 测试：`dart test packages/ide_core` 50 例、`flutter test packages/ide_app/test` 10 例。当时 `dart analyze` 为零问题，该状态已不成立，现存 23 条诊断见 15.3。
+- 测试：`dart test packages/ide_core` 50 例、`flutter test packages/ide_app/test` 10 例；全仓 11 个测试文件、99 处 `test` / `testWidgets` 调用。静态分析基线为 22 info / 0 warning / 0 error，见 15.3。
 
 ### [0.1.0] - 2026-11-18
 
@@ -421,7 +421,7 @@ Flutter-IDE/
 | `vm_bridge` 点选与属性真值读取 | 0.4.0 | 已完成 |
 | 冲突面板与同步率面板接真实数据 | 0.5.0 | 已完成 |
 | 桌面 GUI 打包产物与人工交互回归 | 0.6.0 | 已完成：macOS Release + DMG/ZIP + `hdiutil verify`，GUI 真实启动与项目打开/工作区交互已走查；三平台 CI 产物入口已启用 |
-| 基准测试与 golden test 全量覆盖 | 0.6.0 | 计划中 |
+| 基准测试与 golden test 全量覆盖 | 0.6.0 | 进行中：基准文档与脚本草稿已有，实测台账未收口 |
 
 均为非承诺计划，按实际需要调整。
 
@@ -482,6 +482,7 @@ Copyright © 2026 ntars and contributors. Licensed under Apache-2.0 / MIT.
 - 意图 schema（编辑器与模型之间的契约）：[`docs/intent-schema.md`](./docs/intent-schema.md)
 - 块协议（区间写回机制）：[`docs/block-protocol.md`](./docs/block-protocol.md)
 - 验收清单：[`docs/acceptance.md`](./docs/acceptance.md)
+- 性能预算与实测台账：[`docs/performance.md`](./docs/performance.md)
 - 基线快照：[`docs/baseline.md`](./docs/baseline.md)
 - 发布流程：[`docs/release.md`](./docs/release.md)
 - 参与贡献：[`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`docs/contributing.md`](./docs/contributing.md)
