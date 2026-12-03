@@ -25,7 +25,7 @@ responsive:
   minWidth: 80            # 窄于此宽度时应当折叠，而不是继续压缩
 a11y:
   role: text              # 写进 Semantics 的角色
-  identifierStrategy: auto  # identifier 取意图节点 id（骨架阶段唯一策略）
+  identifierStrategy: auto  # identifier 取意图节点 id（当前唯一策略）
 ```
 
 ## 属性类型（只有七种）
@@ -63,6 +63,6 @@ a11y:
 
 ## 官方物料的边界
 
-骨架阶段只有三个：`text` / `button` / `card`。选择它们是因为三者覆盖了
+官方物料当前只有三个：`text` / `button` / `card`。选择它们是因为三者覆盖了
 协议的全部形态——叶子必填字符串、枚举语义分量（`variant`）、容器插槽
 （`card` 有 `child`）。第 4 个起的物料照抄结构即可，协议不再扩。

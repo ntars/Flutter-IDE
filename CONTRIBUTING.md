@@ -19,14 +19,14 @@ git commit -s -m "你的提交说明"
 > 届时已按 DCO 贡献的代码不受影响，但新的贡献需要签署 CLA。
 
 这一条写在这里是刻意的：切换窗口只在**第一个外部贡献之前**存在。第一个
-外部 PR 合入后，这扇门就永久关上了——这也是本仓库在骨架阶段就公开征集
+外部 PR 合入后，这扇门就永久关上了——这也是本仓库在产品可用阶段继续公开征集
 贡献的原因之一：让 DCO 的轻量窗口真实可用。
 
 ## 提交纪律
 
 1. **一条 PR 只做一件事。** 混着来的 PR 会被要求拆开。
-2. **`dart analyze` 零 error 零 warning。** info 级 const 提示也要求清零——
-   生成物与手写物要过同一套检查，骨架先示范（方案 §7.2 的三条纪律）。
+2. **`dart analyze` 零 error 零 warning。** info 级诊断登记在发布基线中，
+   不作为阻断项；生成物与手写物要过同一套检查（手册 §15.3）。
 3. **内核改动必须带测试。** `packages/ide_core/test/` 下新增对应用例；
    界面改动带截图或说明。
 4. **新依赖必须更新 THIRD-PARTY.md** 并确认非 copyleft。
@@ -48,7 +48,7 @@ dart run packages/cli/bin/fide.dart blocks --project .
 dart run packages/cli/bin/fide.dart validate --project templates/starter_app
 ```
 
-桌面界面（骨架阶段）：
+桌面界面（当前可用版本）：
 
 ```sh
 cd packages/ide_app && flutter run -d macos

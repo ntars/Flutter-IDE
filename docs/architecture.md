@@ -1,6 +1,6 @@
 # 架构
 
-> 本文档描述骨架阶段固化的分层契约。字段级细节见
+> 本文档描述当前版本固化的分层契约。字段级细节见
 > [intent-schema.md](intent-schema.md) 与 [block-protocol.md](block-protocol.md)。
 
 ## 分层与依赖方向

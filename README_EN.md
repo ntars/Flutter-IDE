@@ -29,7 +29,7 @@ Traditional builders lock the UI in a private format. Flutter-IDE treats source 
 | Item | Value |
 |---|---|
 | Version | 0.2.0 |
-| Status | Usable: CLI validation/generation; desktop canvas + outline drag, panel edits, intent + delta save, VM selection/hot reload, macOS distribution |
+| Status | Usable: CLI validation/generation; desktop canvas + outline drag, panel edits, intent + delta save, VM selection/hot reload, macOS distribution; analyzer baseline 22 info / 0 warning / 0 error |
 | Repository | <https://github.com/ntars/Flutter-IDE> |
 | License | Apache-2.0 / MIT (layered by directory) |
 
@@ -82,7 +82,7 @@ If yes, the project is valid. If not, it is another private-Schema platform. The
 | No embedded canvas | The IDE shows a source-derived preview; selection uses VM Service | Explicitly labelled "source preview - VM not connected" instead of pretending to show runtime pixels |
 | Desktop only | No web or mobile IDE | Generated projects are cross-platform; only the tool is desktop |
 | Three block types | text / button / card | Third parties can write blocks against `material_sdk` |
-| No performance data | Not benchmarked | Benchmarks are on the roadmap; no estimates given |
+| No release-grade performance data | Benchmark document and script draft exist; eight metrics are not closed | No estimates are given for metrics without recorded measurements |
 
 ---
 
@@ -92,10 +92,10 @@ If yes, the project is valid. If not, it is another private-Schema platform. The
 |---|---|---|
 | Canvas preview and drag | Switch breakpoint chips, drag nodes into containers, add blocks | Scaled projection of real nodes (clearly not a runtime screenshot); drag edits children order and saves to intent YAML |
 | Property editing | Change a value in the property panel | Writes an overlay delta keyed by `nodeId/breakpoint/path` |
-| Intent validation | Save, or `fide validate` in CI | Five hard rules: leaves own no layout, `foldTo` required, unique id, priority range, token exists |
+| Intent validation | Save, or `fide validate` in CI | Seven rules: leaves own no layout, `foldTo` required, unique id, priority range, `container-has-children` (warning), block registered, token exists |
 | Block inspection | `fide blocks` | Lists the block library and parses seven property types from `spec.yaml` |
-| Code generation | codegen (signature stage) | `output = base + delta`, keeping both sides of a conflict |
-| Sync metrics | Open the sync panel | Counts auto / patch / orphan |
+| Code generation | `fide build` | `output = base + delta`, four-breakpoint generation and AST write-back, keeping both sides of a conflict |
+| Sync metrics | Open the sync panel | auto / patch / orphan model; the orphan diff is not implemented, so the count stays 0 and must be labelled as such |
 | Desktop editing loop | Edit in properties, arbitrate conflicts, save in toolbar | Writes `design/deltas/<page>.delta.yaml`, reloads on next open |
 | Point-and-click | Click a widget in the running app | Prefers `creationLocation`; writes back via `Semantics(identifier:)` |
 
@@ -121,7 +121,7 @@ Human declares intent → generator produces layout → validator and golden tes
 
 ### 4.5 Three sync states
 
-Most tools offer "synced / detached". This one needs three: auto (follows base), patch (manual override), orphan (source widget deleted, awaiting action).
+Most tools offer "synced / detached". This one defines three: auto (follows base), patch (manual override), orphan (source widget deleted, awaiting action). Only auto and patch are produced today; the orphan diff is unimplemented and its panel count stays at 0.
 
 ---
 
@@ -152,7 +152,7 @@ Most tools offer "synced / detached". This one needs three: auto (follows base),
 
 **Why the formatter version is pinned.** `dart_style` 3.7's tall style is incompatible with 2.x, so the same code diffs at whole-file level across versions. Beyond three formatting rules, the formatter version must be pinned in the lock file or CI and local machines overwrite each other.
 
-**Why the UI layer has a single exit.** Flutter 3.50 marks `package:flutter/material.dart` as deprecated in favour of `package:material_ui`. The skeleton keeps the former (all ecosystem docs are written against it) but every UI file imports from `packages/ide_app/lib/app/ui.dart`, so switching is a one-line export change. The deprecation warning is deliberately not suppressed.
+**Why the UI layer has a single exit.** Flutter 3.50 marks `package:flutter/material.dart` as deprecated in favour of `package:material_ui`. The project keeps the former (all ecosystem docs are written against it) but every UI file imports from `packages/ide_app/lib/app/ui.dart`, so switching is a one-line export change. The deprecation warning is deliberately not suppressed.
 
 **Why breakpoints only read container width.** `classify()` takes `LayoutBuilder`'s `constraints.maxWidth`, not the screen width. A widget only cares how wide its slot is, so moving it to a sidebar works automatically. The parameter is named `containerWidth`; no alias for screen width is offered.
 
@@ -261,7 +261,7 @@ No runtime config file, no environment variables, no hot-update switch: everythi
 
 | Package | Responsibility | Public entry |
 |---|---|---|
-| `packages/ide_core` | Intent model, codegen, AST write-back, validation, metrics | `FideCodegen.resolve`, five validator rules |
+| `packages/ide_core` | Intent model, codegen, AST write-back, validation, metrics | `FideCodegen.resolve`, seven validator rules |
 | `packages/material_sdk` | Block protocol and `spec.yaml` parsing | Seven property types |
 | `packages/ide_app` | Flutter desktop shell with five panels | `packages/ide_app/lib/app/ui.dart` |
 | `packages/cli` | CI entry, command `fide` | `validate` / `blocks` / `build` with `--check` |
@@ -297,15 +297,16 @@ Flutter-IDE/
 
 ## 12. Performance
 
-**Not benchmarked**, so no frame rates, generation timings or memory figures are given. Known facts at the current stage:
+**No release-grade benchmark data yet**, so no frame rates, generation timings or memory figures are given. `docs/performance.md` and a benchmark script draft exist, but the eight metrics have not been closed into a verifiable ledger. Current checkable facts:
 
 | Item | Status |
 |---|---|
 | Deterministic output | Same input, same output, verified by `build --check` and core tests |
-| Validation cost | Static checks only, no rendering involved |
+| Validation cost | Seven static rules, no rendering involved |
 | Desktop shell | Five panels backed by the template’s real intent / delta |
+| Code size | **12610 lines / 51 Dart files** (including tests); **8487 lines** in pure `src`; 11 test files and 99 `test` / `testWidgets` calls |
 
-Benchmarks are on the roadmap; before then any performance number would be speculation and is not documented.
+A benchmark document and script draft exist, but the eight metrics have not been closed into a verifiable ledger; any number without a recorded measurement is omitted.
 
 ---
 
@@ -339,11 +340,12 @@ Benchmarks are on the roadmap; before then any performance number would be specu
 |---|---|---|
 | design (tokens + breakpoints) | Done | 47 tokens, 4 tiers; the validator checks token refs against them |
 | material_sdk | Done | Seven property types; `spec.yaml` parsing implemented |
-| ide_core validator | Done | Leaf layout ban / required foldTo / unique id / priority range / token exists |
+| ide_core validator | Done | Seven rules: leaf layout ban / required foldTo / unique id / priority range / container-has-children (warning) / block registered / token exists |
 | ide_core base+delta | Done | `FideCodegen.resolve`: delta wins, both values kept for the conflict panel |
 | ide_core codegen | Done | Four breakpoints, recursive containers/leaves, official emitters, delta composition |
 | ide_core ast_writer | Done | Recursive `Semantics(identifier:)` location, pre/post syntax check |
 | ide_core vm_bridge | Done | Inspector selection events, runtime diagnostics and hot reload |
+| ide_core metrics | Partial | auto / patch derived from values; the orphan enum and panel rendering exist, but the "delta keys minus base node ids" diff is unimplemented and the count stays 0 |
 | cli | validate / blocks / build available | build writes output; --check verifies determinism and syntax (exit 70 on failure) |
 | ide_app | Five panels + editing loop | Real intent/delta data; editable properties, conflict arbitration, save, validation, breakpoint-aware source preview; macOS Runner and widget tests |
 
@@ -352,27 +354,25 @@ Benchmarks are on the roadmap; before then any performance number would be specu
 | Feature | Why not yet | Status |
 |---|---|---|
 | Runtime canvas embedding | Requires native window or frame capture testing; current preview is source-derived and labelled | Unscheduled |
-| Information-architecture migration | Must be human-declared, never inferred | Unscheduled |
-| Benchmarks and full golden coverage | Needs representative golden fixtures | Planned |
+| Orphan diff calculation | The `origin` getter has only auto / patch branches; deleted source nodes do not become orphan | M1 debt, manual §6.7 |
+| Full performance baseline | Benchmark document and script draft exist; eight metrics are not yet closed | In progress |
 
 No core link is marked "pending"; future enhancements are listed in the roadmap only.
 
-### 15.3 23 static-analysis diagnostics outstanding
+No core link is marked "pending"; future enhancements are listed in the roadmap only.
 
-`dart analyze` currently reports **23** (2 warnings + 21 info) and CI is red because of it. Listed plainly, without softening:
+### 15.3 Static-analysis baseline
 
-| Category | Count | Location | Note |
-|---|---|---|---|
-| `unused_import` | 2 | `packages/cli/test/cli_golden_test.dart:10`, `packages/ide_core/test/debug_golden_test.dart:2-3` | Test files import `fide_core` / `fide_design` / `fide_material_sdk` without using them. **Only warnings make `dart analyze` exit 2**; info-level diagnostics do not — so this is what turns CI red, not the other 21 |
-| `deprecated_member_use` | 7 | Five `ide_app` panels and `app_golden_test` | `package:flutter/material.dart` has been deprecated since Flutter 3.47 in favour of `package:material_ui/material_ui.dart`. An upstream migration, not a mistake in this project |
-| `use_key_in_widget_constructors` | 6 | `debugger_panel` / `git_panel` / `lightbulb_panel` / `search_panel` / `terminal_panel` | Public widget constructors lack a named `key` parameter |
-| `prefer_const_constructors` / `prefer_const_declarations` | 6 | `ide_core/test/core_test.dart`, `debug_golden_test.dart` | Constructors and variables that could be `const` |
-| `no_leading_underscores_for_local_identifiers` | 1 | `core_test.dart:1201` | Local `_goldenIntent` carries an underscore prefix |
-| `dangling_library_doc_comments` | 1 | `tools/sync_version.dart:1` | Library doc comment without a following `library` directive |
+The release baseline for `dart analyze packages` is **22 diagnostics, 0 error / 0 warning, all info**. The gate follows the manual: **zero errors and zero warnings**; info-level diagnostics are recorded but do not block. Do not write "exit code 0" as the criterion — info diagnostics also produce a non-zero analyzer exit code.
 
-**Why the code has not been changed**: the seven `deprecated_member_use` entries need a dependency change and an import rewrite across five panels — a cross-package migration. The other sixteen are test-file and widget-signature style. All 23 are real under the default `dart analyze` strictness and none affect functional correctness, but they keep CI permanently red, and **a permanently red CI is the same as no CI**: on the day something actually breaks, nobody looks.
+| Category | Baseline note |
+|---|---|
+| `deprecated_member_use` | `package:flutter/material.dart` is marked deprecated in newer Flutter releases; isolated behind the single export `packages/ide_app/lib/app/ui.dart`, not suppressed |
+| `prefer_const_constructors` / `prefer_const_declarations` | Style-level info for constructors and variables that could be `const` |
+| `dangling_library_doc_comments` | Library doc comment without a following `library` directive |
+| `non_constant_identifier_names` / `no_leading_underscores_for_local_identifiers` | Naming-style info |
 
-**Order of work**: delete the two `unused_import` lines first (one line each, CI goes green immediately), then clear the 6 + 6 + 2 info entries, then do the `material_ui` migration as its own round. When that is done, drop this section and the "`dart analyze` clean" line in chapter 16 together — that line was true when 0.2.0 was written; it is not true now.
+A worktree with uncommitted changes may report extra warnings; those are not the release baseline. The gate remains: zero errors, zero warnings, with info items listed but non-blocking.
 
 ---
 
@@ -391,7 +391,7 @@ Follows Keep a Changelog and semantic versioning.
 - Added: macOS release script (`scripts/release_macos.sh`) producing ZIP + DMG; release/acceptance docs and write-back tests.
 - Added: IDE workspace (project file tree, text tabs, output/problems panels), save/undo/redo loop, keyboard shortcuts, and cross-platform CI artifact entries.
 - Changed: starter_app consumes the generated file directly, so runtime and generated output cannot drift.
-- Tests: `dart test packages/ide_core` 50 cases, `flutter test packages/ide_app/test` 10 cases. `dart analyze` was clean at the time; that no longer holds — see 15.3 for the 23 diagnostics now present.
+- Tests: `dart test packages/ide_core` 50 cases, `flutter test packages/ide_app/test` 10 cases; 11 test files and 99 `test` / `testWidgets` calls. The analyzer baseline is 22 info / 0 warning / 0 error; see 15.3.
 
 ### [0.1.0] - 2026-11-18
 
@@ -410,7 +410,7 @@ Follows Keep a Changelog and semantic versioning.
 | `vm_bridge` selection and runtime values | 0.4.0 | Done |
 | Conflict and sync panels on real data | 0.5.0 | Done |
 | Desktop GUI packaging and manual interaction pass | 0.6.0 | Done: `scripts/release_macos.sh` + `docs/acceptance.md`; macOS release build and packaging verified |
-| Benchmarks and full golden-test coverage | 0.6.0 | Planned |
+| Benchmarks and full golden-test coverage | 0.6.0 | In progress: benchmark document and script draft exist; measured ledger not closed |
 
 All non-commitments, adjusted as needed.
 
@@ -467,6 +467,7 @@ Full inventory and the generated-code exemption are in [NOTICE](NOTICE).
 - Intent schema (the contract between editor and model): [`docs/intent-schema.md`](./docs/intent-schema.md)
 - Block protocol (range write-back mechanism): [`docs/block-protocol.md`](./docs/block-protocol.md)
 - Acceptance checklist: [`docs/acceptance.md`](./docs/acceptance.md)
+- Performance budget and measured ledger: [`docs/performance.md`](./docs/performance.md)
 - Baseline snapshot: [`docs/baseline.md`](./docs/baseline.md)
 - Release process: [`docs/release.md`](./docs/release.md)
 - Contributing: [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`docs/contributing.md`](./docs/contributing.md)
