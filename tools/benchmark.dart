@@ -26,13 +26,17 @@ Future<void> main(List<String> args) async {
 
   // 运行 fide build 并测量时间
   final cliPath = p.join(root, 'packages/cli/bin/fide.dart');
-  final result = await Process.start(
+
+  // 先确保依赖已获取
+  await Process.run('dart', ['pub', 'get'], workingDirectory: root);
+
+  final result = await Process.run(
     'dart', ['run', cliPath, 'build', templateDir],
     workingDirectory: root,
   );
 
-  final output = await result.stdout.transform(utf8.decoder).join();
-  final errorOutput = await result.stderr.transform(utf8.decoder).join();
+  final output = result.stdout.toString();
+  final errorOutput = result.stderr.toString();
 
   // 测量生成时间（从 Process.start 到 exit）
   final elapsed = result.exitCode == 0 ? 'success' : 'failed';
@@ -68,5 +72,5 @@ Future<void> main(List<String> args) async {
     print('性能预算通过：$totalBytes 字节 ≤ 20KB');
   }
 
-  exitCode = await result.exitCode;
+  exitCode = result.exitCode;
 }

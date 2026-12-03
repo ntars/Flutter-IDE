@@ -1,0 +1,82 @@
+# 管理后台模板意图大纲。方案 §5.1 的原文示例，加上能让校验器全部通过的完整字段。
+#
+# 这份文件是**唯一真源**：导航、路由、语义树、面包屑、骨架屏都从它派生。
+# 它住在项目的 design/ 下，进 git，可以被 review——不在任何平台的数据库里。
+version: 1
+
+page:
+  id: home
+  route: /
+  priority: 1
+  role: landing
+
+  sections:
+    # 容器：排布权归它，所以可以有 layout。
+    - id: header
+      kind: container
+      foldTo: none
+      priority: 1
+      layout:
+        dir: row
+        gap: 8
+        span: { compact: 4, medium: 8, expanded: 12 }
+      children:
+        - id: header.title
+          kind: leaf
+          widget: ntars.text
+          foldTo: none
+          priority: 1
+          props: { value: 管理后台, style: display/medium }
+
+    - id: sidebar
+      kind: container
+      foldTo: none
+      priority: 2
+      layout:
+        dir: column
+        gap: 4
+        span: { compact: 4, medium: 8, expanded: 12 }
+      children:
+        - id: sidebar.nav1
+          kind: leaf
+          widget: ntars.text
+          foldTo: none
+          priority: 2
+          props: { value: 仪表盘, style: body/large }
+        - id: sidebar.nav2
+          kind: leaf
+          widget: ntars.text
+          foldTo: none
+          priority: 2
+          props: { value: 用户管理, style: body/large }
+
+    - id: content
+      kind: container
+      foldTo: none
+      priority: 3
+      layout:
+        dir: column
+        gap: 16
+        span: { compact: 4, medium: 6, expanded: 9 }
+      children:
+        - id: content.stats
+          kind: container
+          foldTo: none
+          priority: 3
+          layout:
+            dir: row
+            gap: 16
+            span: { compact: 4, medium: 8, expanded: 12 }
+          children:
+            - id: stats.card1
+              kind: leaf
+              widget: ntars.text
+              foldTo: none
+              priority: 3
+              props: { value: 统计一, style: body/large }
+            - id: stats.card2
+              kind: leaf
+              widget: ntars.text
+              foldTo: none
+              priority: 3
+              props: { value: 统计二, style: body/large }

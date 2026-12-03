@@ -1,0 +1,19 @@
+name: admin_dashboard
+description: 管理后台模板 — Fide 项目示例。
+version: 0.2.0
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  fide_core:
+    path: ../../packages/ide_core
+  fide_material_sdk:
+    path: ../../packages/material_sdk
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.24.0
