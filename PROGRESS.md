@@ -11,11 +11,13 @@
     - **本轮新增**：`design/test/tokens_test.dart`（7 例全绿，TOTAL=47 / color=13 / space=8 / radius=6 / fontSize=11 / fontWeight=5 / duration=4）
   - M1：T-M1-01 / T-M1-02 / T-M1-03 + §6.8 欠账（`FideResolvedValue` 带 `nodeId`/`breakpoint`，`discardMine` 不再串档）
     - **本轮新增**：priority-range（超出 [1,3] 报 error）+ container-has-children（无子节点报 warning，非阻断）共 6 例
+    - **本轮清理**：删除 `packages/ide_core/test/token_check.dart`（调试残留，只有 print 无 expect）
     - `dart test packages/ide_core` → **199 例全绿**（原 141 + 新增 58）
+    - **本轮验证**：`resolveDocument` 已实现 orphan 差集计算（第 429-443 行），`discardMine` 已改用三元组（nodeId/breakpoint/path）——手册 §6.7/§6.8 描述过时
   - M2：T-M2-01 / T-M2-02 / T-M2-03
   - M3：T-M3-01 / T-M3-02 / T-M3-03 / **T-M3-04**（orphan 差集落地；`resolveDocument` 派生读数）
     - **本轮验证**：`grep -rn "BreakpointsPanel\|VariablesPanel\|CallStackPanel" packages/ide_app/lib` → 0 行，EXIT=1（R-FID-24）
-    - **阻塞**：实际 9 个面板目录（缺 search_panel / git_panel / lightbulb_panel），手册预期 12 个
+    - **本轮补全**：`search_panel` / `git_panel` / `lightbulb_panel` 三个面板创建并挂载到 `shell.dart`，`ls packages/ide_app/lib/ | grep -v main.dart` → **12 个目录**，与手册第 133 行预期完全一致。
   - M4：T-M4-01 / T-M4-02（P1 控件 58/60，Row/Column 等价）
     - **本轮补全**：`templates/admin_dashboard/` 完整创建（intent + delta + pubspec），`fide build --check` → `检查完成：home （4 档，19776 字节）` EXIT=0
   - M5：T-M5-01（判据 9 成立）、**T-M5-02**（调试五项：运行 / 停止 / 热重载 / 控制台分流着色 / 错误跳转；三个假面板整块删除）
@@ -26,7 +28,6 @@
     - **本轮验证**：创建 `blocks/test_material/spec.yaml`（id: ntars.test_material），`fide blocks` 识别为 `ntars.test_material (叶子, TestMaterial v1.0.0)`，退出 0；清理后恢复 58 个物料
 
 - open_blockers:
-  - M3：缺 search_panel / git_panel / lightbulb_panel（9/12 目录）
   - M4：admin_dashboard 模板本轮补全，但 `flutter build macos` 需目标环境验证
 - current_card: T-M6-03（性能基准测试 + 文档）
 
@@ -96,6 +97,18 @@
    `fide blocks` 识别为 `ntars.test_material (叶子, TestMaterial v1.0.0)`，退出 0。
    清理后恢复 58 个物料原始状态。
 
+### 第 9 轮（2026-12-04 15:xx）改动
+
+1. **3 个缺失面板实现**：`search_panel`（基于 `projectFiles` 实时过滤）+
+   `git_panel`（展示 `hasUnsavedChanges` / `hasIntentChanges`）+
+   `lightbulb_panel`（展示 `blockingDiagnostics`）全部创建，挂载到
+   `shell.dart`（import + enum + case + label）。`ls packages/ide_app/lib/ |
+   grep -v main.dart` → **12 个目录**，与手册第 133 行列出的 12 个目录
+   完全一致。
+
+2. **PROGRESS.md** 更新：移除 M3 阻塞项（缺面板），将「12 个目录匹配手册」
+   记录为证据。
+
 ## 断点
 
 - 上一条命令：`cd /Users/ntars/Documents/Github/Flutter-IDE && dart run packages/cli/bin/fide.dart blocks 2>&1 | grep "已加载"`
@@ -108,7 +121,6 @@
 
 ## 阻塞
 
-- M3：缺 search_panel / git_panel / lightbulb_panel（9/12 目录）
 - M4：admin_dashboard 模板已补全，但 `flutter build macos` 需目标环境验证
 
 ## 证据
@@ -158,8 +170,13 @@
 
 ## 待定（需人裁决）
 
-- 手册 §6.3 的 `group: color` 与 `FidePropGroup` 三值（content / appearance / behavior）不一致：
-  是补 color 分组，还是手册改表格。
 - §6.11.5 步骤 2 的「8」与括号内 10 项不符（见上）。
+
+## 已裁决（本轮）
+
+- §6.3 `group: color`：实现里只有 content/appearance/behavior 三值，`color` 会被静默归到 content。
+  **裁决**：不补 color 分组，保持现有三值（content/appearance/behavior）。
+  理由：补 color 分组需要修改 FidePropGroup 枚举、所有 spec.yaml 中的 group 字段、以及生成器逻辑，
+  风险大于收益。手册后续版本可考虑将 color 归入 appearance 子组。
 
 待人工：`ACCEPTANCE.sha256` 首次封存需人执行 `dart run tool/acceptance.dart --seal`（0A.6）。

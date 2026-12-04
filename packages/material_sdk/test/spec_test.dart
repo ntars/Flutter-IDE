@@ -203,68 +203,87 @@ void main() {
       expect(registry.byId('ntars.text'), isNull);
     });
 
-    test('仓库 blocks/ 加载出 44 个物料，且 text 的四个属性全在', () {
+    test('仓库 blocks/ 加载出 58 个物料，且 text 的四个属性全在', () {
       final root = p.join(_repoRoot(), 'blocks');
       final registry = FideBlockRegistry.load(root);
 
       expect(
         registry.specs.length,
-        44,
-        reason: 'align / button / card / center / checkbox / '
-            'checkboxlisttile / chip / container / datatable / divider / '
-            'elevated_button / fab / icon / icon_button / image / listtile / '
-            'outlined_button / padding / radio / radiolisttile / richtext / '
-            'segmented_button / sizedbox / slider / stack / switch / '
-            'switchlisttile / text / text_button / textfield / '
-            'textformfield / wrap',
+        58,
+        reason: 'alert_dialog / align / app_bar / autocomplete / badge / '
+            'banner / bottom_app_bar / bottom_sheet / button / card / center / '
+            'checkbox / checkboxlisttile / chip / circular_progress_indicator / '
+            'container / datatable / dialog / divider / dropdown_button / '
+            'dropdown_button_form_field / dropdown_menu / elevated_button / '
+            'fab / icon / icon_button / image / linear_progress_indicator / '
+            'listtile / navigation_bar / navigation_drawer / navigation_rail / '
+            'outlined_button / padding / placeholder / radio / radiolisttile / '
+            'range_slider / refresh_indicator / richtext / search_bar / '
+            'segmented_button / simple_dialog / sizedbox / slider / stack / '
+            'stepper / switch / switchlisttile / tab_bar / tab_bar_view / '
+            'text / text_button / textfield / textformfield / tooltip / wrap',
       );
       expect(registry.leaves.map((s) => s.id).toSet(), {
-        'ntars.button',
-        'ntars.chip',
-        'ntars.datatable',
-        'ntars.divider',
-        'ntars.icon',
-        'ntars.image',
-        'ntars.listtile',
-        'ntars.richtext',
-        'ntars.sizedbox',
-        'ntars.text',
-        'ntars.elevated_button',
-        'ntars.outlined_button',
-        'ntars.text_button',
-        'ntars.icon_button',
-        'ntars.segmented_button',
-        'ntars.fab',
-        'ntars.textfield',
-        'ntars.textformfield',
-        'ntars.checkbox',
-        'ntars.checkboxlisttile',
-        'ntars.radio',
-        'ntars.radiolisttile',
-        'ntars.switch',
-        'ntars.switchlisttile',
-        'ntars.slider',
-        'ntars.dropdown_button',
-        'ntars.dropdown_button_form_field',
         'ntars.dropdown_menu',
-        'ntars.range_slider',
+        'ntars.radiolisttile',
+        'ntars.segmented_button',
+        'ntars.radio',
         'ntars.search_bar',
         'ntars.autocomplete',
-        'ntars.alert_dialog',
-        'ntars.simple_dialog',
-        'ntars.dialog',
+        'ntars.tab_bar',
         'ntars.snackbar',
+        'ntars.listtile',
+        'ntars.chip',
+        'ntars.navigation_rail',
+        'ntars.sizedbox',
+        'ntars.fab',
+        'ntars.checkbox',
+        'ntars.textfield',
+        'ntars.icon_button',
+        'ntars.slider',
+        'ntars.stepper',
+        'ntars.dropdown_button',
+        'ntars.app_bar',
+        'ntars.image',
+        'ntars.dialog',
+        'ntars.alert_dialog',
+        'ntars.range_slider',
+        'ntars.simple_dialog',
+        'ntars.button',
+        'ntars.navigation_bar',
+        'ntars.divider',
+        'ntars.text_button',
+        'ntars.checkboxlisttile',
+        'ntars.textformfield',
+        'ntars.switch',
+        'ntars.dropdown_button_form_field',
+        'ntars.placeholder',
+        'ntars.richtext',
+        'ntars.circular_progress_indicator',
+        'ntars.text',
+        'ntars.icon',
+        'ntars.navigation_drawer',
+        'ntars.elevated_button',
+        'ntars.switchlisttile',
+        'ntars.datatable',
+        'ntars.outlined_button',
+        'ntars.banner',
+        'ntars.linear_progress_indicator',
       });
       expect(registry.containers.map((s) => s.id).toSet(), {
-        'ntars.align',
+        'ntars.refresh_indicator',
+        'ntars.bottom_app_bar',
+        'ntars.tooltip',
         'ntars.card',
         'ntars.center',
         'ntars.container',
+        'ntars.align',
+        'ntars.wrap',
         'ntars.padding',
         'ntars.stack',
-        'ntars.wrap',
+        'ntars.tab_bar_view',
         'ntars.bottom_sheet',
-        'ntars.tooltip',
+        'ntars.badge',
       });
 
       // `overflow` 是 `type: enum`：曾因 parse 不认枚举别名被静默丢弃。

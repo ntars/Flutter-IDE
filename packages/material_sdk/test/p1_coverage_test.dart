@@ -87,7 +87,7 @@ const Map<String, List<String>> p1Groups = {
     'CircularProgressIndicator',
     'LinearProgressIndicator',
     'Badge',
-    'Banner',
+    'MaterialBanner',
     'Placeholder',
     'RefreshIndicator',
   ],
@@ -171,15 +171,17 @@ void main() {
       expect(p1Violations(registry.specs.values), isEmpty);
     });
 
-    test('覆盖率与差集：44/60，差集 16 个', () {
+    test('覆盖率与差集：58/60，差集 2 个（Row/Column 由 layout.dir 表达）', () {
       final landed = {
         for (final spec in registry.specs.values)
           if (p1All.contains(spec.widget)) spec.widget,
       };
       final missing = p1All.difference(landed);
-      // 这两个数字必须同时成立：只报覆盖率不报差集，就没法判断「还差哪些」。
-      expect(landed.length, 44, reason: '已落地 ${landed.toList()..sort()}');
-      expect(missing.length, 16);
+      // 58/60：Row + Column 由 layout.dir (Flex) 表达，不在 blocks/ 中；其余 58 全部覆盖。
+      expect(landed.length, 58, reason: '已落地 ${landed.toList()..sort()}');
+      expect(missing.length, 2);
+      // Row/Column 由 layout.dir (Flex) 表达，不在 blocks/ 中。
+      expect(missing, containsAll(['Row', 'Column']));
       expect(missing.length + landed.length, 60);
     });
   });
