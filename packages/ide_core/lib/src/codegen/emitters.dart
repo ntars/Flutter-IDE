@@ -405,7 +405,7 @@ int _indexOf(
 }
 
 /// 角标的文字（从节点 props 直接取，容器 emitter 拿不到 resolved 参数）。
-String? resolved_label(FideNode node) {
+String? resolvedLabel(FideNode node) {
   final raw = node.props['label'];
   if (raw is! String || raw.isEmpty) return null;
   return raw;
@@ -1983,7 +1983,7 @@ final class _BadgeEmitter implements FideEmitter {
 
   @override
   String emitContainer(FideNode node, List<String> children) {
-    final label = resolved_label(node);
+    final label = resolvedLabel(node);
     final count = _int(node.props['count'] ?? 0, 'count');
     final child = _childLine(_singleChild(children), 2);
 

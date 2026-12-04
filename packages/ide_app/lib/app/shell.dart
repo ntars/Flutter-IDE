@@ -10,9 +10,12 @@ import 'ui.dart';
 import '../canvas/canvas_panel.dart';
 import '../conflict_panel/conflict_panel.dart';
 import '../debugger_panel/debugger_panel.dart';
+import '../git_panel/git_panel.dart';
+import '../lightbulb_panel/lightbulb_panel.dart';
 import '../metrics_panel/metrics_panel.dart';
 import '../outline_panel/outline_panel.dart';
 import '../props_panel/props_panel.dart';
+import '../search_panel/search_panel.dart';
 import '../terminal_panel/terminal_panel.dart';
 import '../workspace/workspace_panel.dart';
 import 'shell_state.dart';
@@ -21,7 +24,7 @@ import 'version.dart';
 
 /// 右侧竖排的三个面板用切换而不是并列：1400 宽下再塞三栏，
 /// 每栏都窄到放不下一行「属性名 + 值」。
-enum _RightTab { props, conflict, metrics, debug }
+enum _RightTab { props, conflict, metrics, debug, search, git, lightbulb }
 
 /// 应用外壳。
 class FideShell extends StatefulWidget {
@@ -104,6 +107,9 @@ class _FideShellState extends State<FideShell> {
               _RightTab.metrics => MetricsPanel(page: s.page),
               // 调试：五项里的运行 / 停止 / 热重载 + 控制台（§6.12）。
               _RightTab.debug => DebuggerPanel(state: s),
+              _RightTab.search => SearchPanel(state: s),
+              _RightTab.git => GitPanel(state: s),
+              _RightTab.lightbulb => LightbulbPanel(state: s),
             },
           ),
           if (_problemsVisible)
@@ -429,6 +435,9 @@ class _RightTabBar extends StatelessWidget {
                         _RightTab.conflict => '冲突',
                         _RightTab.metrics => '同步率',
                         _RightTab.debug => '调试',
+                        _RightTab.search => '搜索',
+                        _RightTab.git => 'Git',
+                        _RightTab.lightbulb => '建议',
                       },
                       style: fideText(
                         12,

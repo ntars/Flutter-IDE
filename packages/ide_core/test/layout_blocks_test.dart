@@ -233,13 +233,13 @@ void main() {
 
     test('无子节点时给占位，不产生空的 child 行', () {
       final source = _emit(
-        FideNode(
+        const FideNode(
           id: 'root.pad',
           kind: FideNodeKind.container,
           widget: 'ntars.padding',
           foldTo: FideFoldTo.none,
-          layout: const FideLayout(dir: FideLayoutDir.column, gap: 0),
-          children: const [],
+          layout: FideLayout(dir: FideLayoutDir.column, gap: 0),
+          children: [],
         ),
       );
       // 空容器**不**被跳过：它带着 `Semantics(identifier: …)`，是画布与

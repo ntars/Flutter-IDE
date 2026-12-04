@@ -443,7 +443,7 @@ void main() {
             layout: FideLayout(dir: FideLayoutDir.column),
             foldTo: FideFoldTo.none,
             children: [
-              const FideNode(
+              FideNode(
                 id: 'box.child',
                 kind: FideNodeKind.leaf,
                 widget: 'ntars.text',
@@ -1558,7 +1558,7 @@ void _goldenTests() {
   group('断点归类 golden 用例（CORE-04）', () {
 
     /// 构建一个多节点意图文档，用于 golden 测试。
-    FideIntent _goldenIntent() {
+    FideIntent goldenIntent() {
       final result = FideIntent.parse('''version: 1
 page:
   id: home
@@ -1629,7 +1629,7 @@ page:
     }
 
     test('四档生成各档 fontSize 正确对应断点档位', () {
-      final intent = _goldenIntent();
+      final intent = goldenIntent();
 
       // 无 delta：所有档位使用 base display/large → fontSize: 40.0
       final codegen = FideCodegen(emitters: fideOfficialEmitters());
@@ -1684,7 +1684,7 @@ overrides:
     });
 
     test('LayoutBuilder 动态断点处理', () {
-      final intent = _goldenIntent();
+      final intent = goldenIntent();
       final codegen = FideCodegen(emitters: fideOfficialEmitters());
       final fragments = codegen.generate(intent, FideDelta.empty('home'));
 
@@ -1762,21 +1762,21 @@ overrides:
 
     test('span 继承：未声明档位向更窄档位继承', () {
       // span 继承方向：从更窄档位往上取，绝不从更宽的往下取
-      final spanCompactOnly = FideSpan(byBreakpoint: {'compact': 4});
+      const spanCompactOnly = FideSpan(byBreakpoint: {'compact': 4});
       expect(spanCompactOnly.spanOf('compact'), 4);
       // 未声明档位继承自更窄的 compact（而非 null）
       expect(spanCompactOnly.spanOf('medium'), 4);
       expect(spanCompactOnly.spanOf('expanded'), 4);
       expect(spanCompactOnly.spanOf('large'), 4);
 
-      final spanCompactMedium = FideSpan(
+      const spanCompactMedium = FideSpan(
           byBreakpoint: {'compact': 4, 'medium': 8});
       expect(spanCompactMedium.spanOf('compact'), 4);
       expect(spanCompactMedium.spanOf('medium'), 8);
       expect(spanCompactMedium.spanOf('expanded'), 8); // 继承 medium
       expect(spanCompactMedium.spanOf('large'), 8); // 继承 medium
 
-      final spanAll = FideSpan(byBreakpoint: {
+      const spanAll = FideSpan(byBreakpoint: {
         'compact': 4,
         'medium': 8,
         'expanded': 6,
@@ -1788,7 +1788,7 @@ overrides:
       expect(spanAll.spanOf('large'), 12);
 
       // 部分声明：compact 和 large，medium/expanded 继承 compact
-      final spanCompactLarge = FideSpan(
+      const spanCompactLarge = FideSpan(
           byBreakpoint: {'compact': 4, 'large': 12});
       expect(spanCompactLarge.spanOf('compact'), 4);
       expect(spanCompactLarge.spanOf('medium'), 4); // 继承 compact
@@ -2049,7 +2049,7 @@ page:
     });
 
     test('FideBreakpoints 正确定义四档断点', () {
-      final breakpoints = FideBreakpoints.all;
+      const breakpoints = FideBreakpoints.all;
       expect(breakpoints.length, 4);
 
       final compact = breakpoints[0];
