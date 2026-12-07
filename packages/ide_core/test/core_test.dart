@@ -397,6 +397,7 @@ void main() {
             FideNode(
               id: 'ok',
               kind: FideNodeKind.container,
+              // ignore: prefer_const_constructors — loop variable p prevents const
               layout: FideLayout(dir: FideLayoutDir.column),
               foldTo: FideFoldTo.none,
               priority: p,
@@ -437,12 +438,15 @@ void main() {
 
       test('容器有子节点不报', () {
         final page = _page([
+          // ignore: prefer_const_constructors — FideLayout/FideNode have non-const methods
           FideNode(
             id: 'box',
             kind: FideNodeKind.container,
+            // ignore: prefer_const_constructors — same reason
             layout: FideLayout(dir: FideLayoutDir.column),
             foldTo: FideFoldTo.none,
             children: [
+              // ignore: prefer_const_constructors — same reason
               FideNode(
                 id: 'box.child',
                 kind: FideNodeKind.leaf,
