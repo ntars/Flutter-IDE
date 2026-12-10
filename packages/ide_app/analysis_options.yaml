@@ -15,6 +15,11 @@ analyzer:
     - macos/**
     - windows/**
     - linux/**
+  errors:
+    # Flutter 3.50 弃用 package:flutter/material.dart，要求迁到
+    # package:material_ui/material_ui.dart；该包尚未随 SDK 提供
+    # （见 lib/app/ui.dart 的说明）。迁移到位后删掉这一行。
+    deprecated_member_use: ignore
 
 linter:
   # The lint rules applied to this project can be customized in the
