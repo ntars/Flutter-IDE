@@ -58,7 +58,9 @@ jobs:
         with:
           flutter-version: "3.50.0"
           channel: stable
-          cache: true
+          # Windows 缓存未命中时，action 走 bash 里的 `unzip` 解压 Flutter 包，
+          # 而 windows-latest 的 Git bash 没有该命令（实测 exit 127）→ 关掉 Windows 的缓存。
+          cache: ${{ runner.os != 'Windows' }}
       - name: Linux build dependencies
         if: runner.os == 'Linux'
         run: |
