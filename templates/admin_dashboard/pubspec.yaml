@@ -2,8 +2,10 @@ name: admin_dashboard
 description: 管理后台模板 — Fide 项目示例。
 version: 0.2.0
 
+resolution: workspace
+
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ^3.14.0
 
 dependencies:
   flutter:
