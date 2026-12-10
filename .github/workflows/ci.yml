@@ -67,12 +67,15 @@ jobs:
       - run: dart pub get
       - name: Build macOS release
         if: runner.os == 'macOS'
+        working-directory: packages/ide_app
         run: flutter build macos --release --dart-define=FIDE_PROJECT_ROOT="$GITHUB_WORKSPACE/templates/starter_app"
       - name: Build Linux release
         if: runner.os == 'Linux'
+        working-directory: packages/ide_app
         run: flutter build linux --release --dart-define=FIDE_PROJECT_ROOT="$GITHUB_WORKSPACE/templates/starter_app"
       - name: Build Windows release
         if: runner.os == 'Windows'
+        working-directory: packages/ide_app
         run: flutter build windows --release --dart-define=FIDE_PROJECT_ROOT="$GITHUB_WORKSPACE/templates/starter_app"
       - name: Upload Fide binaries
         uses: actions/upload-artifact@v4
