@@ -8,6 +8,8 @@
 /// 规则：R-FID-08 — 版本号四处一致，改根 VERSION 同步四个 pubspec。
 /// 实测有 6 处（4 个包 + design + templates/starter_app），全部由脚本管理。
 
+library;
+
 import 'dart:io';
 
 const _versionFile = 'VERSION';
@@ -18,6 +20,7 @@ const _pubspecPaths = [
   'packages/material_sdk/pubspec.yaml',
   'design/pubspec.yaml',
   'templates/starter_app/pubspec.yaml',
+  'templates/admin_dashboard/pubspec.yaml',
 ];
 
 /// 匹配 pubspec.yaml 中的 version 行（支持带引号或不带）

@@ -1,6 +1,7 @@
 name: admin_dashboard
+publish_to: 'none'
 description: 管理后台模板 — Fide 项目示例。
-version: 0.2.0
+version: 1.0.0
 
 resolution: workspace
 

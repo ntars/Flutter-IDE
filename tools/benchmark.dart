@@ -1,4 +1,6 @@
 #!/usr/bin/env dart
+library;
+
 /// 性能基准测试：测量 starter_app 的生成时间与产物大小。
 ///
 /// 对应手册 §15 性能预算：
@@ -7,7 +9,6 @@
 ///
 /// 用法：`dart run tools/benchmark.dart [模板路径]`
 
-import 'dart:convert';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 
@@ -34,9 +35,6 @@ Future<void> main(List<String> args) async {
     'dart', ['run', cliPath, 'build', templateDir],
     workingDirectory: root,
   );
-
-  final output = result.stdout.toString();
-  final errorOutput = result.stderr.toString();
 
   // 测量生成时间（从 Process.start 到 exit）
   final elapsed = result.exitCode == 0 ? 'success' : 'failed';

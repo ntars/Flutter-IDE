@@ -4,7 +4,6 @@
 // 此脚本仅生成 SHA256 校验和，不执行实际封存操作。
 
 import 'dart:io';
-import 'dart:convert';
 import 'package:crypto/crypto.dart' as crypto;
 
 void main(List<String> args) async {
@@ -61,7 +60,7 @@ void main(List<String> args) async {
     }
   } else {
     // --seal（默认）：生成新台账
-    await sealFile.writeAsString(sha256Lines.join('\n') + '\n');
+    await sealFile.writeAsString('${sha256Lines.join('\n')}\n');
     print('封 tape 完成：$outDir/ACCEPTANCE.sha256');
     print('包含 ${files.length} 个文件的 SHA256 校验和。');
     print('验证命令：cd $outDir && sha256sum -c ACCEPTANCE.sha256');
