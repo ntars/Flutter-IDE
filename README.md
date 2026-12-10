@@ -31,7 +31,7 @@
 | 版本 | 0.2.0 |
 | 状态 | 产品可用：CLI 校验/生成、桌面端项目文件树/多标签文本编辑/输出面板/快捷操作/撤销保存闭环、画布与大纲拖拽、属性编辑、VM 点选与热重载、macOS DMG/ZIP 可分发，Windows/Linux Release 入口与 CI 产物齐备；静态分析基线为 22 info / 0 warning / 0 error |
 | 仓库 | <https://github.com/ntars/Flutter-IDE> |
-| 许可 | Apache-2.0 / MIT（按目录分层） |
+| 许可 | MIT |
 
 ---
 
@@ -173,7 +173,7 @@
 | 点选与热重载 | VM Service | 随 Flutter SDK 约束 |
 | 测试 | `dart test` / golden test | 随 SDK 约束 |
 
-不引入 melos：4 个包不需要版本发布脚本。完整第三方披露见 [NOTICE](NOTICE)。
+不引入 melos：4 个包不需要版本发布脚本。完整第三方披露见 [THIRD-PARTY.md](THIRD-PARTY.md)。
 
 ---
 
@@ -282,9 +282,7 @@ CLI 退出码见第八章；`build --check` 同时验证同输入两次生成逐
 
 ```text
 Flutter-IDE/
-├── LICENSE               Apache-2.0（内核/SDK/物料）
-***REMOVED***
-***REMOVED***
+├── LICENSE               MIT
 ├── THIRD-PARTY.md        第三方披露 + 生成代码豁免
 ├── CONTRIBUTING.md       DCO 说明
 ├── TRADEMARK.md          品牌使用规则
@@ -439,30 +437,19 @@ Flutter-IDE/
 
 ## 十九、版权与许可
 
-Copyright © 2026 ntars and contributors. Licensed under Apache-2.0 / MIT.
+Copyright © 2026 ntars and contributors. Licensed under the MIT License.
 
-本项目按目录分层授权，只使用 Apache License 2.0 与 MIT 两种宽松许可证，全文见 [LICENSE](LICENSE)（MIT），第三方组件见 [THIRD-PARTY.md](THIRD-PARTY.md)。
-
-| 路径 | 许可 |
-|---|---|
-| `packages/ide_core/` `material_sdk/` `cli/` `design/` `blocks/` | Apache-2.0 |
-| `packages/ide_app/` `templates/` `docs/` `.github/` | MIT |
-| 根级 `README.md` `CONTRIBUTING.md` `SECURITY.md` `TRADEMARK.md` 等文档 | MIT |
-| 根级 `pubspec.yaml` `analysis_options.yaml` 等工作区配置 | MIT |
-
-**默认归属**：本项目自研文件一律适用根 `LICENSE`（MIT），不按目录区分。第三方组件与生成代码豁免见 [THIRD-PARTY.md](THIRD-PARTY.md)。
-
-**为什么内核用 Apache-2.0**：比 MIT 多明示专利授权（第 3 条）与 NOTICE 保留义务（第 4 条 d 项）。物料作者最在意专利风险，这一条把它拆掉。
+本项目采用 **MIT 许可**，全文见 [LICENSE](LICENSE)。内核、SDK、CLI、物料、模板与文档统一适用，不按目录区分，不存在第二套许可。
 
 **生成代码豁免**：用户通过 Flutter-IDE 生成的全部代码，版权归用户所有，不受本项目协议约束。
 
-**商标**：「Fide」名称与标识归 ntars 所有；代码许可只给代码权利，不给商标权。详见 [TRADEMARK.md](TRADEMARK.md)。
+**商标**：「Fide」名称与标识归 ntars 所有；MIT 只给代码权利，不给商标权。详见 [TRADEMARK.md](TRADEMARK.md)。
 
-**禁止引入 copyleft 组件**（GPL / LGPL / AGPL / MPL）：宽松许可无法反向吸收 copyleft。第三方组件披露见 [NOTICE](NOTICE)。
+**禁止引入 copyleft 组件**（GPL / LGPL / AGPL / MPL）：宽松许可无法反向吸收 copyleft。第三方组件披露见 [THIRD-PARTY.md](THIRD-PARTY.md)。
 
 ---
 
-## 二十、NOTICE 开源合规声明
+## 二十、第三方组件声明
 
 第三方组件摘要：
 
@@ -472,7 +459,7 @@ Copyright © 2026 ntars and contributors. Licensed under Apache-2.0 / MIT.
 | Flutter SDK / Dart SDK | 界面与运行时 | BSD-3-Clause |
 | 其余开发依赖 | 测试与 lint | 见各包 `pubspec.yaml` |
 
-完整清单与生成代码豁免条款见 [NOTICE](NOTICE)。
+完整清单与生成代码豁免条款见 [THIRD-PARTY.md](THIRD-PARTY.md)。
 
 ---
 
@@ -488,5 +475,4 @@ Copyright © 2026 ntars and contributors. Licensed under Apache-2.0 / MIT.
 - 参与贡献：[`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`docs/contributing.md`](./docs/contributing.md)
 - 安全策略：[`SECURITY.md`](./SECURITY.md)
 - 商标使用规则：[`TRADEMARK.md`](./TRADEMARK.md)
-- 许可：[`LICENSE`](./LICENSE) · 第三方组件：[`THIRD-PARTY.md`](./THIRD-PARTY.md)
 - English version: [`README_EN.md`](./README_EN.md)

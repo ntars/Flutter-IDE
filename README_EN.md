@@ -31,7 +31,7 @@ Traditional builders lock the UI in a private format. Flutter-IDE treats source 
 | Version | 0.2.0 |
 | Status | Usable: CLI validation/generation; desktop canvas + outline drag, panel edits, intent + delta save, VM selection/hot reload, macOS distribution; analyzer baseline 22 info / 0 warning / 0 error |
 | Repository | <https://github.com/ntars/Flutter-IDE> |
-| License | Apache-2.0 / MIT (layered by directory) |
+| License | MIT |
 
 ---
 
@@ -171,7 +171,7 @@ Most tools offer "synced / detached". This one defines three: auto (follows base
 | Selection and hot reload | VM Service | Constrained by the Flutter SDK |
 | Tests | `dart test` / golden tests | Constrained by the SDK |
 
-Melos is deliberately not used: four packages need no release scripting. Full third-party disclosure is in [NOTICE](NOTICE).
+Melos is deliberately not used: four packages need no release scripting. Full third-party disclosure is in [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ---
 
@@ -274,9 +274,7 @@ CLI exit codes are in chapter 8; `build --check` verifies determinism and syntax
 
 ```text
 Flutter-IDE/
-├── LICENSE               Apache-2.0 (core/SDK/blocks)
-***REMOVED***
-***REMOVED***
+├── LICENSE               MIT
 ├── THIRD-PARTY.md        Third parties + generated-code exemption
 ├── CONTRIBUTING.md       DCO
 ├── TRADEMARK.md          Brand usage rules
@@ -428,26 +426,23 @@ All non-commitments, adjusted as needed.
 
 ## 19. Copyright and License
 
-Copyright © 2026 ntars and contributors. Licensed under Apache-2.0 / MIT.
+Copyright © 2026 ntars and contributors. Licensed under the MIT License.
 
-Licensed under the MIT License across the whole repository. Full text in [LICENSE](LICENSE); third-party components are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+Licensed under the **MIT License**; see [LICENSE](LICENSE). It applies uniformly to the core, SDK, CLI, blocks, templates and documentation.
 
 | Path | License |
 |---|---|
-| `packages/ide_core/` `material_sdk/` `cli/` `design/` `blocks/` | Apache-2.0 |
 | `packages/ide_app/` `templates/` `docs/` `.github/` | MIT |
-
-**Why Apache-2.0 for the core**: it adds an explicit patent grant (section 3) and NOTICE retention (section 4d) over MIT. Block authors care most about patent risk, and this removes it.
 
 **Generated-code exemption**: all code generated with Flutter-IDE belongs to the user and is not restricted by this project's licence.
 
 **Trademark**: "Fide" and its marks belong to ntars; the code licence grants no trademark rights. See [TRADEMARK.md](TRADEMARK.md).
 
-**No copyleft components** (GPL / LGPL / AGPL / MPL): permissive licences cannot absorb copyleft. See [NOTICE](NOTICE).
+**No copyleft components** (GPL / LGPL / AGPL / MPL): permissive licences cannot absorb copyleft. See [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ---
 
-## 20. NOTICE and Open-Source Compliance
+## 20. Third-Party Components
 
 Third-party summary:
 
@@ -457,7 +452,7 @@ Third-party summary:
 | Flutter SDK / Dart SDK | UI and runtime | BSD-3-Clause |
 | Remaining dev dependencies | Tests and lint | See each `pubspec.yaml` |
 
-Full inventory and the generated-code exemption are in [NOTICE](NOTICE).
+Full inventory and the generated-code exemption are in [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ---
 
@@ -473,5 +468,4 @@ Full inventory and the generated-code exemption are in [NOTICE](NOTICE).
 - Contributing: [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`docs/contributing.md`](./docs/contributing.md)
 - Security policy: [`SECURITY.md`](./SECURITY.md)
 - Trademark rules: [`TRADEMARK.md`](./TRADEMARK.md)
-- Licensing: [`LICENSE`](./LICENSE) · Third-party components: [`THIRD-PARTY.md`](./THIRD-PARTY.md)
 - Chinese version: [`README.md`](./README.md)

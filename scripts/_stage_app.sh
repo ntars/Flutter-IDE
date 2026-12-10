@@ -14,7 +14,7 @@ cat > "$OUT/BUILD_INFO.txt" <<EOF
 Fide $VERSION
 built: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 source: $(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)
-license: MIT (app/templates/docs), Apache-2.0 (core/SDK/blocks)
+license: MIT
 EOF
 
 # 发布产物版本必须与源码版本一致，避免「脚本读 0.2.0、app 内显示 0.1.0」。

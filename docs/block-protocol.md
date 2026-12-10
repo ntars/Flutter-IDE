@@ -58,7 +58,7 @@ a11y:
 1. 建 `blocks/<name>/spec.yaml`，字段按上文；
 2. 实现 `FideEmitter` 接口（`widgetId` + `emitLeaf` + `emitContainer`）并注册；
 3. 跑 `dart run packages/cli/bin/fide.dart blocks --project .` 确认被加载；
-4. 提 PR：`NOTICE` 若无新增依赖则不用改；**输出必须是静态 Dart**，
+4. 提 PR：`THIRD-PARTY.md` 若无新增依赖则不用改；**输出必须是静态 Dart**，
    不许引入运行时请求（AI 四铁律之一，对物料同样生效）。
 
 ## 官方物料的边界

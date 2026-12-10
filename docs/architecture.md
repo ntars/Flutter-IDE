@@ -8,10 +8,10 @@
 ```
 ide_app (MIT)
    ↓ 依赖
-ide_core (Apache-2.0) ←—— cli (Apache-2.0)
+ide_core (MIT) ←—— cli (MIT)
    ↓            ↓
 material_sdk   fide_design
-   └————————————┘（均为 Apache-2.0，纯 Dart）
+   └————————————┘（均为 MIT，纯 Dart）
 ```
 
 依赖只向下，不向上。三条由此推出的硬结论：
