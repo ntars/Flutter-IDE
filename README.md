@@ -7,7 +7,7 @@
 传统拖拽工具将界面锁定在自有格式中，更换工具后即无法使用。此处画布仅是代码的一种视图：关闭工具后代码仍可编译、评审，并交由任何人维护。
 
 ![Status](https://img.shields.io/badge/status-usable-2e9b6b?style=flat-square)
-[![Version](https://img.shields.io/badge/version-0.2.0-fb8500.svg?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-1.0.0-fb8500.svg?style=flat-square)](#)
 [![GitHub license](https://img.shields.io/github/license/ntars/Flutter-IDE?style=flat-square)](./LICENSE)
 [![Dart](https://img.shields.io/badge/Dart-3.14+-0175C2.svg?style=flat-square&logo=dart&logoColor=white)](https://dart.dev/)
 [![Flutter](https://img.shields.io/badge/Flutter-desktop-02569B.svg?style=flat-square&logo=flutter&logoColor=white)](https://flutter.dev/)
@@ -28,8 +28,8 @@
 
 | 项 | 内容 |
 |---|---|
-| 版本 | 0.2.0 |
-| 状态 | 产品可用：CLI 校验/生成、桌面端项目文件树/多标签文本编辑/输出面板/快捷操作/撤销保存闭环、画布与大纲拖拽、属性编辑、VM 点选与热重载、macOS DMG/ZIP 可分发，Windows/Linux Release 入口与 CI 产物齐备；静态分析基线为 22 info / 0 warning / 0 error |
+| 版本 | 1.0.0 |
+| 状态 | 产品可用：CLI 校验/生成、桌面端项目文件树/多标签文本编辑/输出面板/快捷操作/撤销保存闭环、画布与大纲拖拽、属性编辑、VM 点选与热重载、macOS DMG/ZIP 可分发，Windows/Linux Release 入口与 CI 产物齐备；静态分析基线为 0 issue（`dart analyze` 无输出） |
 | 仓库 | <https://github.com/ntars/Flutter-IDE> |
 | 许可 | MIT |
 
@@ -310,7 +310,7 @@ Flutter-IDE/
 | 生成确定性 | `build --check` 与内核测试双重验证同输入两次生成逐字节一致 |
 | 校验性能 | 七条规则为纯静态检查，不涉及渲染 |
 | 桌面外壳 | 五面板读取模板项目真实 intent / delta / 诊断 / 指标 |
-| 代码规模 | **12610 行 / 51 个 Dart 文件**（含测试）；纯 `src` 口径 **8487 行**；11 个测试文件、99 处 `test` / `testWidgets` 调用 |
+| 代码规模 | **16790 行 / 57 个 Dart 文件**（含测试与 CLI 入口）；`lib/` 口径 **10143 行**；20 个测试文件、260 处 `test` / `testWidgets` 调用（`tool/acceptance.dart --verify` 封存） |
 
 路线图包含基准测试项；在此之前任何性能数字都属推测，不写入文档。
 
@@ -387,7 +387,9 @@ Flutter-IDE/
 
 遵循 Keep a Changelog 与语义化版本。
 
-### [0.2.0] - 2026-11-23
+### [1.0.0] - 2026-12-11
+
+首个对外版本（内部脚手架编号 0.1.0 / 0.2.0 一并并入 1.0.0）。Fide 是面向 Flutter 的桌面 IDE：CLI 管校验与代码生成，桌面端管项目文件树、画布与大纲编辑、属性面板、VM 点选与热重载，产物可直接分发 DMG / ZIP。首版能力如下。
 
 - 新增：`fide build` 端到端命令，validate → codegen → 语法自检 → AST 写回；`--check` 校验确定性与语法，错误退出码 70 且不写盘。
 - 新增：`FideAstWriter.locateByIdentifier` 递归定位 `Semantics(identifier:)`；多重匹配、未命中、语法错都返回可读诊断。
@@ -399,7 +401,7 @@ Flutter-IDE/
 - 新增：macOS release 构建脚本（`scripts/release_macos.sh`），产出 ZIP + DMG；发布/验收文档与写回自动化测试。
 - 变更：starter_app 直接消费生成产物，模板运行态与生成产物不再分叉。
 - 新增：IDE 工作区（项目文件树、文本多标签、输出/问题面板）、保存/撤销/重做闭环、快捷键与三平台 CI 产物入口。
-- 测试：`dart test packages/ide_core` 50 例、`flutter test packages/ide_app/test` 10 例；全仓 11 个测试文件、99 处 `test` / `testWidgets` 调用。静态分析基线为 22 info / 0 warning / 0 error，见 15.3。
+- 测试：`dart test packages/ide_core packages/material_sdk packages/cli` 235 个用例、`flutter test packages/ide_app/test` 28 个用例，全绿；全仓 20 个测试文件、260 处 `test` / `testWidgets` 调用，由 `dart run tool/acceptance.dart --verify` 封存。静态分析 `dart analyze` 为 0 issue，见 15.3。
 
 ### [0.1.0] - 2026-11-18
 

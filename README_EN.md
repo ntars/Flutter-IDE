@@ -7,7 +7,7 @@
 Traditional builders lock the UI in a private format. Flutter-IDE treats source as the only artifact: the canvas is just a view of the code, which still compiles, reviews and survives after the IDE is gone.
 
 ![Status](https://img.shields.io/badge/status-usable-2e9b6b?style=flat-square)
-[![Version](https://img.shields.io/badge/version-0.2.0-fb8500.svg?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-1.0.0-fb8500.svg?style=flat-square)](#)
 [![GitHub license](https://img.shields.io/github/license/ntars/Flutter-IDE?style=flat-square)](./LICENSE)
 [![Dart](https://img.shields.io/badge/Dart-3.14+-0175C2.svg?style=flat-square&logo=dart&logoColor=white)](https://dart.dev/)
 [![Flutter](https://img.shields.io/badge/Flutter-desktop-02569B.svg?style=flat-square&logo=flutter&logoColor=white)](https://flutter.dev/)
@@ -28,8 +28,8 @@ Traditional builders lock the UI in a private format. Flutter-IDE treats source 
 
 | Item | Value |
 |---|---|
-| Version | 0.2.0 |
-| Status | Usable: CLI validation/generation; desktop canvas + outline drag, panel edits, intent + delta save, VM selection/hot reload, macOS distribution; analyzer baseline 22 info / 0 warning / 0 error |
+| Version | 1.0.0 |
+| Status | Usable: CLI validation/generation; desktop canvas + outline drag, panel edits, intent + delta save, VM selection/hot reload, macOS distribution; analyzer baseline 0 issues |
 | Repository | <https://github.com/ntars/Flutter-IDE> |
 | License | MIT |
 
@@ -302,7 +302,7 @@ Flutter-IDE/
 | Deterministic output | Same input, same output, verified by `build --check` and core tests |
 | Validation cost | Seven static rules, no rendering involved |
 | Desktop shell | Five panels backed by the template’s real intent / delta |
-| Code size | **12610 lines / 51 Dart files** (including tests); **8487 lines** in pure `src`; 11 test files and 99 `test` / `testWidgets` calls |
+| Code size | **16790 lines / 57 Dart files** (including tests and the CLI entry); **10143 lines** under `lib/`; 20 test files and 260 `test` / `testWidgets` calls (sealed by `tool/acceptance.dart --verify`) |
 
 A benchmark document and script draft exist, but the eight metrics have not been closed into a verifiable ledger; any number without a recorded measurement is omitted.
 
@@ -378,7 +378,9 @@ A worktree with uncommitted changes may report extra warnings; those are not the
 
 Follows Keep a Changelog and semantic versioning.
 
-### [0.2.0] - 2026-11-23
+### [1.0.0] - 2026-12-11
+
+First public release (the internal scaffold numbers 0.1.0 / 0.2.0 are folded into 1.0.0). Fide is a desktop IDE for Flutter: the CLI owns validation and code generation, the desktop app owns the project tree, canvas/outline editing, property panels, VM picking and hot reload, and ships DMG / ZIP artifacts. Capabilities included below.
 
 - Added: `fide build` end-to-end command (validate -> codegen -> syntax pre-flight -> AST write-back); `--check` verifies determinism and syntax, exits 70 without writing on failure.
 - Added: recursive `Semantics(identifier:)` location with actionable diagnostics for missing/duplicate/invalid source.
@@ -389,7 +391,7 @@ Follows Keep a Changelog and semantic versioning.
 - Added: macOS release script (`scripts/release_macos.sh`) producing ZIP + DMG; release/acceptance docs and write-back tests.
 - Added: IDE workspace (project file tree, text tabs, output/problems panels), save/undo/redo loop, keyboard shortcuts, and cross-platform CI artifact entries.
 - Changed: starter_app consumes the generated file directly, so runtime and generated output cannot drift.
-- Tests: `dart test packages/ide_core` 50 cases, `flutter test packages/ide_app/test` 10 cases; 11 test files and 99 `test` / `testWidgets` calls. The analyzer baseline is 22 info / 0 warning / 0 error; see 15.3.
+- Tests: `dart test packages/ide_core packages/material_sdk packages/cli` 235 cases and `flutter test packages/ide_app/test` 28 cases, all green; 20 test files and 260 `test` / `testWidgets` calls repo-wide, sealed by `dart run tool/acceptance.dart --verify`. `dart analyze` reports 0 issues; see 15.3.
 
 ### [0.1.0] - 2026-11-18
 
